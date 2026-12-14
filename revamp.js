@@ -1182,6 +1182,166 @@ window.rvTemp = (function () {
   else tryInit(30);
 })();
 
+/* 5c. Main > Array Operation, "parity first": a ring (days since the last check, or progress during one),
+      parity stats and actions beside it, and one row for the array state and every other action.
+      Built from Unraid's live controls, which stay in the page (hidden): our buttons press theirs, and their
+      labels / disabled states are copied on every change. Only when the array is Started with nothing
+      unusual on the page (no Format prompt); any other state keeps the per-row cards. */
+(function () {
+  'use strict';
+  if (!/^\/Main\/?$/.test(location.pathname)) return;
+  var NS = 'http://www.w3.org/2000/svg', C = 2 * Math.PI * 42;
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function txt(e) { return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; }
+  function proxy(orig, label, cls, title) {
+    var b = el('button', 'rv-btn' + (cls ? ' ' + cls : ''), label || orig.value || txt(orig));
+    b.type = 'button'; b.disabled = !!orig.disabled; if (title) b.title = title;
+    b.addEventListener('click', function () { if (!orig.disabled) orig.click(); });
+    return b;
+  }
+  function check(orig, label) {
+    var l = el('label', 'rv-aop-check'), c = el('input'); c.type = 'checkbox'; c.checked = orig.checked;
+    c.addEventListener('change', function () { orig.checked = c.checked; orig.dispatchEvent(new Event('change', { bubbles: true })); });
+    l.appendChild(c); l.appendChild(document.createTextNode(' ' + label)); return l;
+  }
+  function kv(box, k, v, cls) { if (!v) return; var d = el('div', cls || ''); d.appendChild(el('span', null, k)); d.appendChild(el('b', null, v)); box.appendChild(d); }
+  function shortDur(s) {                       /* "2 days, 14 hours, 44 minutes, 47 seconds" -> "2 d 14 h" */
+    var parts = []; (s || '').replace(/(\d+)\s*(day|hour|minute|second)s?/g, function (_, n, u) { parts.push(n + ' ' + { day: 'd', hour: 'h', minute: 'min', second: 's' }[u]); });
+    return parts.slice(0, 2).join(' ') || s;
+  }
+  function ring(pct, mode, big, small) {
+    var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('class', 'rv-aop-ring rv-' + mode);
+    [['rv-ring-track', 0], ['rv-ring-fill', 1]].forEach(function (c) {
+      var k = document.createElementNS(NS, 'circle'); k.setAttribute('cx', 50); k.setAttribute('cy', 50); k.setAttribute('r', 42); k.setAttribute('class', c[0]);
+      if (c[1]) { k.setAttribute('stroke-dasharray', C.toFixed(1)); k.setAttribute('stroke-dashoffset', (C * (1 - Math.max(0, Math.min(1, pct)))).toFixed(1)); k.setAttribute('transform', 'rotate(-90 50 50)'); }
+      svg.appendChild(k);
+    });
+    [[big, small ? 47 : 55, 'rv-ring-big'], [small, 63, 'rv-ring-small']].forEach(function (t) {
+      if (!t[0]) return; var e = document.createElementNS(NS, 'text'); e.setAttribute('x', 50); e.setAttribute('y', t[1]); e.setAttribute('text-anchor', 'middle'); e.setAttribute('class', t[2]); e.textContent = t[0]; svg.appendChild(e);
+    });
+    return svg;
+  }
+
+  var host, box;
+  function render() {
+    var stop = document.getElementById('stop-button');
+    if (!stop || document.getElementById('btnFormat')) { if (host) host.classList.remove('rv-aop-on'); return; }
+    host = stop.closest('.content') || stop.closest('[role=tabpanel]'); if (!host) return;
+    host.classList.add('rv-aop-on');
+    if (!box || !box.isConnected) { box = el('section', 'rv-aop'); host.insertBefore(box, host.firstChild); }
+    box.textContent = '';
+    var statusTb = stop.closest('tbody');
+    var rows = statusTb ? [].slice.call(statusTb.rows) : [];
+    var hist = statusTb && statusTb.querySelector('input[onclick*="parityHistory"]');
+    var histRow = hist && hist.closest('tr');
+    var pause = document.getElementById('pauseButton'), cancel = document.getElementById('cancelButton');
+    var running = !!(pause || cancel);
+    var paused = running && pause && /resume/i.test(pause.getAttribute('onclick') || '');
+
+    /* ---- parity block ---- */
+    var top = el('div', 'rv-aop-top');
+    var main = el('div', 'rv-aop-main');
+    var head = el('div', 'rv-aop-head');
+    var title = el('div', 'rv-aop-title'); head.appendChild(title);
+    var acts = el('div', 'rv-aop-acts'); head.appendChild(acts);
+    var stats = el('div', 'rv-aop-kv');
+    var note = el('div', 'rv-aop-note');
+    var svg;
+    if (running) {
+      var runRow = rows.filter(function (r) { return r.contains(pause || cancel); })[0];
+      var pos = txt(document.getElementById('line2')), m = /([\d.]+)\s*%/.exec(pos), pct = m ? parseFloat(m[1]) : 0;
+      var size = txt(document.getElementById('line0'));
+      title.textContent = (txt(runRow && runRow.cells[0]).replace(/\.$/, '') || 'Parity operation') + (paused ? ' (paused)' : '');
+      svg = ring(pct / 100, paused ? 'paused' : 'running', m ? (pct >= 100 ? '100' : pct.toFixed(1)) + '%' : '…', paused ? 'paused' : '');
+      kv(stats, 'Position', pos.replace(/\s*\([\d.\s%]+\)/, '') + (size ? ' of ' + size : ''));
+      kv(stats, 'Speed', txt(document.getElementById('line3')).replace(/sec$/, 's'));
+      kv(stats, 'Finishes in', txt(document.getElementById('line4')));
+      kv(stats, 'Elapsed', txt(document.getElementById('line1')));
+      var errL = document.getElementById('line5'); if (errL) kv(stats, txt(errL.closest('tr').cells[0]).replace(/:$/, ''), txt(errL), txt(errL) !== '0' && txt(errL) ? 'rv-bad' : '');
+      if (pause) acts.appendChild(proxy(pause, null, 'rv-btn-primary'));
+      if (cancel) acts.appendChild(proxy(cancel, null, 'rv-btn-danger'));
+      var startedTxt = histRow ? txt(histRow.cells[2]) : '';
+      if (startedTxt) note.textContent = startedTxt;
+    } else {
+      var checkBtn = statusTb && statusTb.querySelector('input[name="cmdCheck"], input[name="cmdCheckSync"], input[name="cmdCheckClear"]');
+      var checkRow = checkBtn && checkBtn.closest('tr');
+      var lastTd = histRow && histRow.cells[2], last = txt(lastTd);
+      var t0 = checkRow ? txt(checkRow.cells[0]).replace(/\.$/, '') : '';
+      var incomplete = /incomplete/i.test(last), errs = (/(\d+)\s*error/i.exec(last) || [])[1];
+      var bad = incomplete || (errs && errs !== '0');
+      title.textContent = t0 || (checkBtn ? 'Parity' : 'Array');
+      var ago = (/\(([^)]*)\)/.exec(last) || [])[1] || '';
+      var dm = /(\d+)\s*days?\s*ago/i.exec(ago), big = dm ? dm[1] + ' d' : /yesterday/i.test(ago) ? '1 d' : /today/i.test(ago) ? 'today' : '';
+      svg = ring(1, bad ? 'warn' : 'ok', big || (last ? '✓' : '–'), big && big !== 'today' ? 'since check' : (big ? 'checked' : ''));
+      var date = lastTd && lastTd.querySelector('b, strong');
+      kv(stats, incomplete ? 'Last check (incomplete)' : 'Last check', date ? txt(date).replace(/\s*\([^)]*\)\s*$/, '') : '');
+      var dur = (/Duration:\s*([^.]+?)(?:\.|$)/i.exec(last) || [])[1]; kv(stats, 'Duration', dur ? shortDur(dur) : '');
+      var spd = (/Average speed:\s*([\d.]+\s*\S+)/i.exec(last) || [])[1]; kv(stats, 'Avg speed', spd);
+      if (errs != null) kv(stats, 'Errors', errs, errs !== '0' ? 'rv-bad' : '');
+      var code = (/Error code:\s*([^.]+)/i.exec(last) || [])[1]; kv(stats, 'Error code', code, 'rv-bad');
+      if (checkBtn) acts.appendChild(proxy(checkBtn, null, 'rv-btn-primary'));
+      var corr = checkRow && checkRow.querySelector('input[name="optionCorrect"]');
+      if (corr) main.appendChild(check(corr, 'Write corrections to parity'));
+    }
+    if (hist) acts.appendChild(proxy(hist, 'History'));
+    var sched = statusTb && statusTb.querySelector('a[href*="Scheduler"]');
+    if (sched) { var sl = el('a', 'rv-aop-link', 'Schedule'); sl.href = sched.getAttribute('href'); acts.appendChild(sl); }
+    main.insertBefore(head, main.firstChild);
+    main.insertBefore(stats, head.nextSibling);
+    if (note.textContent) main.appendChild(note);
+    top.appendChild(svg); top.appendChild(main);
+    box.appendChild(top);
+
+    /* mover progress, when it runs */
+    var mv = [0, 1, 2, 3, 4].map(function (i) { return document.getElementById('moverrow' + i); }).filter(function (r) { return r && !r.hidden; });
+    if (mv.length) {
+      var mp = el('div', 'rv-aop-mover'); mp.appendChild(el('b', null, 'Mover running'));
+      var mk = el('div', 'rv-aop-kv'); mv.forEach(function (r) { kv(mk, txt(r.querySelector('[id^="movertitle"]')).replace(/:$/, ''), txt(r.querySelector('[id^="moverline"]'))); });
+      mp.appendChild(mk); box.appendChild(mp);
+    }
+
+    /* ---- array state + everything else ---- */
+    var foot = el('div', 'rv-aop-foot');
+    var st = el('div', 'rv-aop-state');
+    var orb = rows[0] && rows[0].querySelector('i[class*="orb"], i.fa-circle, i.fa-warning, i.fa-square');
+    var oc = orb ? orb.className : '';
+    st.appendChild(el('span', 'rv-aop-dot ' + (/green/.test(oc) ? 'rv-ok' : /yellow|orange/.test(oc) ? 'rv-warn' : /red/.test(oc) ? 'rv-err' : 'rv-ok')));
+    /* the cell holds the orb's tooltip ("Started, array protected") plus a short <strong>Started</strong> */
+    var sc = rows[0] && rows[0].cells[0], tip = sc && sc.querySelector('a.info > span'), strong = sc && sc.querySelector('strong, b');
+    st.appendChild(el('b', null, txt(tip) || txt(strong) || 'Started'));
+    if (strong && /maintenance/i.test(txt(sc))) st.appendChild(el('span', 'rv-aop-note', 'Maintenance mode'));
+    var stopTxt = txt(document.getElementById('stop-text')).replace(/^[\s-]+/, '');
+    st.appendChild(proxy(stop, 'Stop array', 'rv-btn-danger', stopTxt || 'Takes the array and its shares offline'));
+    foot.appendChild(st);
+    var ops = el('div', 'rv-aop-ops');
+    var up = document.getElementById('spinup-button'), dn = document.getElementById('spindown-button');
+    var grp = function (label, items) { items = items.filter(Boolean); if (!items.length) return; var g = el('div', 'rv-aop-grp'); g.appendChild(el('span', null, label)); items.forEach(function (i) { g.appendChild(i); }); ops.appendChild(g); };
+    grp('Disks', [up && proxy(up, 'Spin up', '', 'Spin up all disks'), dn && proxy(dn, 'Spin down', '', 'Spin down all disks')]);
+    var mover = document.getElementById('mover-button');
+    var mtxt = txt(document.getElementById('mover-text'));
+    grp('Mover', [mover && proxy(mover, mover.value, '', mtxt.replace(/^Disabled\s*--\s*/i, '') || 'Move cached files to the array')]);
+    var rb = document.querySelector('input[name="reboot"]'), sd = document.querySelector('input[name="shutdown"]'), safe = document.querySelector('input[name="safemode"]');
+    grp('Power', [rb && proxy(rb, null, '', 'Clean system reset'), sd && proxy(sd, null, '', 'Clean power down'), safe && check(safe, 'Safe mode')]);
+    foot.appendChild(ops);
+    box.appendChild(foot);
+  }
+  function init() {
+    var stop = document.getElementById('stop-button');
+    var any = document.querySelector('table.ArrayOperation-Table');
+    if (!any) return false;
+    render();
+    var panel = (stop && (stop.closest('.content') || stop.closest('[role=tabpanel]'))) || any.closest('.content') || any.parentNode;
+    var t; new MutationObserver(function (recs) {
+      if (recs.every(function (r) { return r.target.closest && r.target.closest('.rv-aop'); })) return;
+      clearTimeout(t); t = setTimeout(render, 120);
+    }).observe(panel, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['disabled', 'hidden', 'value', 'onclick'] });
+    return true;
+  }
+  function tryInit(n) { if (!init() && n > 0) setTimeout(function () { tryInit(n - 1); }, 300); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { tryInit(30); });
+  else tryInit(30);
+})();
+
 /* 6. Docker page header: title, live counts and all page actions in one place
       (buttons press Unraid's own; FolderView's view toggles are moved in, not copied) */
 (function () {

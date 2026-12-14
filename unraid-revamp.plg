@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name "unraid-revamp">
 <!ENTITY author "chillypear">
-<!ENTITY version "2026.12.14k">
+<!ENTITY version "2026.12.14l">
 <!ENTITY gitURL "https://raw.githubusercontent.com/chillypear/unraid-revamp/main">
 <!ENTITY pluginURL "&gitURL;/&name;.plg">
 <!ENTITY flash "/boot/config/plugins/&name;">
@@ -26,6 +26,11 @@
 <PLUGIN name="&name;" author="&author;" version="&version;" pluginURL="&pluginURL;" min="7.0.0" icon="paint-brush">
 
 <CHANGES>
+### 2026.12.14l
+- Array Operation redesigned "parity first": a ring with days since the last check (or live
+  progress during one), parity stats and actions beside it, and one row for the array state,
+  Stop, disks, Mover and power. Other array states keep the previous cards.
+
 ### 2026.12.14k
 - Array Operation: a running parity check (or the Mover) shows one progress panel with a
   bar and a row of stats, instead of a separate card for every "label: value" line.

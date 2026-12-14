@@ -140,6 +140,15 @@ across Unraid's live updates.
   right). *Stop* gets a red tint because it's the destructive one.
 - **Unassigned Devices:** each section is a card; historical devices become a grid.
 
+- **Array Operation, "parity first":** a ring shows days since the last parity check (green, amber if it
+  was incomplete or found errors) or, during a check, its live progress; position, speed, time left and errors
+  sit beside it, with Check / Pause / Cancel / History. One row underneath holds the array state, Stop, and
+  the Disks, Mover and Power actions.
+  - **Why:** the page is mostly about parity; a card for every action, each with a sentence repeating its
+    button, gave Spin Down the same weight as Stop array. Unraid's controls stay in the page, hidden, and are
+    pressed by ours, so behaviour (confirm dialogs, disabled states) is Unraid's own. Any state other than
+    Started (stopped, starting, Format prompt) keeps the per-row cards.
+
 ### Disk pages (`revamp.js` §7; CSS §36)
 - **Header:** identity, SMART health (pass/fail badge), temperature with lifetime
   min/max, powered-on time, bad sectors (reallocated + pending + uncorrectable),
