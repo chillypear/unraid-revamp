@@ -420,6 +420,17 @@ html body #docker_list td.folder-advanced > .usage-disk > span:first-child,
 html body #docker_list > tr.sortable:not(.folder) > td:nth-child(8) > .usage-disk > span:first-child { background: var(--rv-accent); }
 html body #docker_list td.folder-autostart,
 html body #docker_list > tr.sortable:not(.folder) > td:nth-child(9) { border-top-color: var(--rv-border) !important; }
+/* expand chevron beside the folder name (moved there by revamp.js 6b); the header row is the click target */
+html body #docker_list > tr.folder td.folder-name { cursor: pointer; }
+html body #docker_list > tr.folder td.folder-name a, html body #docker_list > tr.folder td.folder-name .folder-hand { cursor: pointer; }
+html body #docker_list button.folder-dropdown.rv-fchev {
+  display: inline-flex !important; align-items: center; justify-content: center; vertical-align: 1px;
+  width: 22px !important; height: 22px !important; min-width: 0 !important; margin: 0 0 0 4px !important; padding: 0 !important;
+  border: 0 !important; border-radius: 6px !important; background: transparent !important; box-shadow: none !important;
+  color: var(--rv-muted) !important; font-size: 11px !important; line-height: 1 !important;
+}
+html body #docker_list > tr.folder td.folder-name:hover button.rv-fchev { color: var(--rv-text) !important; background: var(--rv-raised) !important; }
+html body #docker_list button.folder-dropdown.rv-fchev[active="true"] { color: var(--rv-accent-2) !important; }
 html body .fv3-dlg { background: var(--rv-surface); border-color: var(--rv-border-strong); }
 html body .fv3-nav { background: var(--rv-bg); border-color: var(--rv-border); }
 html body .fv3-dlg .fv3-item.is-sel { background: var(--rv-accent-soft) !important; border-color: var(--rv-accent-line) !important; }

@@ -1199,6 +1199,40 @@ window.rvTemp = (function () {
 })();
 
 
+/* 6b. Docker folders: the expand chevron sits right after the folder name, and a click anywhere else in
+      the header row (not the name, which edits the folder, or the icon, which opens its menu) expands it.
+      FolderView3's own button is moved, not copied: it finds it by class and flips the icon itself. */
+(function () {
+  'use strict';
+  if (!/^\/Docker\/?$/.test(location.pathname)) return;
+  function place() {
+    document.querySelectorAll('#docker_list > tr.folder .folder-name-sub > button.folder-dropdown').forEach(function (b) {
+      var name = b.parentElement.querySelector('a.folder-appname');
+      if (!name) return;
+      name.parentNode.insertBefore(b, name.nextSibling);
+      b.classList.add('rv-fchev');
+      b.setAttribute('aria-label', 'Show containers');
+    });
+  }
+  function init() {
+    var list = document.getElementById('docker_list');
+    if (!list || !list.querySelector('tr.folder')) return false;
+    place();
+    list.addEventListener('click', function (e) {
+      var head = e.target.closest('tr.folder td.folder-name');
+      if (!head || e.target.closest('a, button, input, .folder-hand, .hand')) return;
+      var b = head.querySelector('button.folder-dropdown');
+      if (b) b.click();
+    });
+    /* FolderView3 rebuilds the list on reload / view toggles: put the chevrons back */
+    var t; new MutationObserver(function () { clearTimeout(t); t = setTimeout(place, 100); }).observe(list, { childList: true });
+    return true;
+  }
+  function tryInit(n) { if (!init() && n > 0) setTimeout(function () { tryInit(n - 1); }, 300); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { tryInit(40); });
+  else tryInit(40);
+})();
+
 /* 7. Disk pages (/Main/Device?name=...): a header with identity, SMART health, space and bay position,
       plus compact previous/next links. Data comes from the page's own SMART tabs, bays.json and
       the last snapshot the Main page saved. */
