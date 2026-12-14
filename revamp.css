@@ -1397,6 +1397,8 @@ html.rv-dash body #displaybox table.dashboard > thead { display: none !important
     display: grid !important; gap: 14px !important;
     grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
   }
+  /* shares: auto-fit, so a handful of shares stretch across the row instead of leaving empty columns */
+  table.share_status > tbody { grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); }
   #plugin_table > tbody { grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); }
   table.share_status > tbody > tr, #plugin_table > tbody > tr {
     padding: 18px 20px !important; border-radius: var(--rv-radius) !important; gap: 12px 14px !important;
@@ -1521,7 +1523,17 @@ table.share_status > tbody > tr > td:nth-child(1) a.view i { display: grid; plac
 html.rv-users-on #displaybox .content > .title,
 html.rv-users-on #displaybox .content > .Panels,
 html.rv-users-on #displaybox .content > form[action="/Users/UserAdd"] { display: none !important; }
-.rv-users { max-width: 1500px; }
+.rv-users { max-width: none; }
+/* wide screens: management access and share access side by side, not two half-empty rows */
+@media (min-width: 1200px) {
+  .rv-users:has(> .rv-users-admin) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: 16px; align-items: start; }
+  .rv-users:has(> .rv-users-admin) > .rv-users-head { grid-column: 1 / -1; }
+  .rv-users:has(> .rv-users-admin) > .rv-users-label:has(+ .rv-users-admin) { grid-column: 1; grid-row: 2; }
+  .rv-users:has(> .rv-users-admin) > .rv-users-admin { grid-column: 1; grid-row: 3; grid-template-columns: minmax(0, 1fr); }
+  .rv-users:has(> .rv-users-admin) > .rv-users-label:has(+ .rv-users-grid:not(.rv-users-admin)) { grid-column: 2; grid-row: 2; }
+  .rv-users:has(> .rv-users-admin) > .rv-users-grid:not(.rv-users-admin) { grid-column: 2; grid-row: 3; }
+  .rv-users:has(> .rv-users-admin) > :nth-child(n+6) { grid-column: 1 / -1; }
+}
 .rv-users-head { display: flex; align-items: flex-end; justify-content: space-between; margin: 6px 0 22px; }
 .rv-users-head h2 { margin: 0 0 4px; font-size: 26px; font-weight: 750; letter-spacing: -0.02em; color: var(--rv-text); text-transform: none; }
 .rv-u-muted { font-size: 13px; color: var(--rv-muted); }
@@ -1943,6 +1955,8 @@ html body #displaybox .rv-btn.rv-btn-primary:hover { background: var(--rv-accent
 html.rv-cards-main #displaybox table.disk_status:has(> tbody[id^="pool_device"]),
 html.rv-cards-main #displaybox table.disk_status:has(> tbody#boot_device) { display: none !important; }
 .rv-pools, .rv-boots { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; margin-bottom: 18px; }
+/* pools stretch to fill the row (a single boot card stays card-sized) */
+.rv-pools { grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); }
 .rv-pcard { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px; border-radius: var(--rv-radius); border: 1px solid var(--rv-border); background: linear-gradient(160deg, var(--rv-raised), var(--rv-surface) 60%); min-width: 0; }
 .rv-pc-head { display: flex; align-items: center; gap: 12px; }
 .rv-pc-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--rv-accent-soft); color: var(--rv-accent-2); font-size: 17px; }
@@ -2008,6 +2022,20 @@ html body #displaybox #stop-button:hover { background: rgba(248,113,113,.12) !im
 }
 #displaybox table.ArrayOperation-Table > tbody > tr:has(> td:first-child:empty) > td:first-child { display: none !important; }
 #displaybox table.ArrayOperation-Table > tbody > tr:has(> td:first-child:empty) > td:nth-child(3) { grid-column: 1 / 3 !important; }
+/* wide screens: two columns of cards (status, parity, last check | spin, mover, power) instead of one
+   capped column with half the page empty */
+#displaybox .content:has(> form table.ArrayOperation-Table) > p:empty, #displaybox .content:has(> form table.ArrayOperation-Table) > script { display: none !important; }
+#displaybox .content:has(> form table.ArrayOperation-Table) > form { padding-top: 0 !important; }
+/* Unraid's spacer paragraphs (whitespace only, so :empty misses them) pushed the first card down */
+#displaybox .content:has(> form table.ArrayOperation-Table) > form > p { margin: 0 !important; }
+@media (min-width: 1200px) {
+  /* not on a hidden tab: Unraid hides inactive tab panels with an inline display: none */
+  #displaybox .content:has(> form table.ArrayOperation-Table):not([style*="display: none"]):not([style*="display:none"]) { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 16px; row-gap: 0; align-items: start; }
+  #displaybox .content:has(> form table.ArrayOperation-Table) > * { grid-column: 2; min-width: 0; }
+  #displaybox .content:has(> form table.ArrayOperation-Table) > form:first-of-type { grid-column: 1; grid-row: 1 / span 30; }
+  #displaybox .content:has(> form table.ArrayOperation-Table) > blockquote { grid-column: 1 / -1; }
+  #displaybox .content:has(> form table.ArrayOperation-Table) table.ArrayOperation-Table { max-width: none; }
+}
 .rv-pc-note { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 12px; border: 1px dashed var(--rv-border-strong); font-size: 12.5px; color: var(--rv-text-2); }
 .rv-pc-note > div:first-child { font-weight: 700; color: var(--rv-text); }
 .rv-pc-note a { color: var(--rv-accent-2) !important; }
@@ -2041,7 +2069,7 @@ html body #displaybox .rv-btn:disabled { opacity: .45 !important; cursor: not-al
   #displaybox div.show-shares input[type=button], #displaybox div.show-shares button { margin: 8px 8px 0 0 !important; }
   table.usb_absent thead { display: none; }
   table.usb_absent, table.usb_absent tbody { display: block; width: 100% !important; background: transparent !important; border: 0 !important; }
-  table.usb_absent tbody { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 10px; }
+  table.usb_absent tbody { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 10px; }
   table.usb_absent tbody tr {
     display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 12px; height: auto !important;
     padding: 12px 14px; background: var(--rv-bg) !important; border: 1px solid var(--rv-border); border-radius: 12px;
@@ -2444,7 +2472,7 @@ html body #displaybox .rv-btn.rv-btn-danger:hover { background: rgba(248,113,113
 .rv-bays-setup > i { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--rv-surface); color: var(--rv-accent-2); font-size: 20px; }
 .rv-bays-setup > span:not(.rv-btn) { flex: 1; display: flex; flex-direction: column; gap: 3px; }
 .rv-bays-setup b { font-size: 15px; } .rv-bays-setup em { font-style: normal; font-size: 12.5px; color: var(--rv-text-2); }
-.rv-cfg { max-width: 1400px; display: flex; flex-direction: column; gap: 18px; padding-bottom: 80px; }
+.rv-cfg { max-width: none; display: flex; flex-direction: column; gap: 18px; padding-bottom: 80px; }
 .rv-cfg-head { display: flex; align-items: center; margin-top: 4px; }
 .rv-cfg-card { padding: 18px 20px; border-radius: var(--rv-radius); border: 1px solid var(--rv-border); background: var(--rv-surface); }
 .rv-cfg-card h3 { margin: 0 0 12px; font-size: 15px; font-weight: 700; color: var(--rv-text); text-transform: none; letter-spacing: 0; }
