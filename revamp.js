@@ -1,6 +1,32 @@
 /* unraid-revamp - page enhancements. Loaded on every page by unraid-revamp.plg.
    1. Drive bay view on Main > Array Devices, built from bays.json (serial -> column/row/HBA).
       It reads the live Array Devices table, so temps, spin state and usage stay current. */
+/* 0. Temperatures. Unraid shows them in the user's unit (Settings > Display Settings > Temperature unit);
+      SMART raw values and the bays.json warm/hot thresholds are Celsius. So: read everything into °C,
+      compare in °C, show in the user's unit. The unit comes from the plugin's .page (Unraid's setting);
+      without it, any "°F" seen in Unraid's own text switches to Fahrenheit. */
+window.rvTemp = (function () {
+  var unit = window.unraidRevampUnit === 'F' ? 'F' : window.unraidRevampUnit === 'C' ? 'C' : '';
+  function u() { return unit || 'C'; }
+  /* Unraid text ("31 °C", "88 °F", "31", "*") -> °C, or NaN */
+  function toC(text) {
+    var m = /(-?\d+(?:\.\d+)?)\s*(°\s*([CF]))?/i.exec(String(text == null ? '' : text));
+    if (!m) return NaN;
+    var v = parseFloat(m[1]), f = m[3] ? m[3].toUpperCase() === 'F' : u() === 'F';
+    if (m[3] && !unit) unit = m[3].toUpperCase();
+    return f ? (v - 32) * 5 / 9 : v;
+  }
+  function fromC(c) { return u() === 'F' ? c * 9 / 5 + 32 : c; }
+  /* °C -> "88 °F" (withUnit) or "88°" */
+  function show(c, withUnit) { return isNaN(c) ? '—' : Math.round(fromC(c)) + (withUnit ? ' °' + u() : '°'); }
+  /* 'hot' / 'warm' / '' against the bays.json thresholds (°C) */
+  function level(c) {
+    var cfg = window.unraidRevampBays || {};
+    return isNaN(c) ? '' : c >= (+cfg.tempHot || 55) ? 'hot' : c >= (+cfg.tempWarn || 45) ? 'warm' : '';
+  }
+  return { toC: toC, fromC: fromC, show: show, level: level, unit: u };
+})();
+
 (function () {
   'use strict';
   var cfg = window.unraidRevampBays;
@@ -197,9 +223,9 @@
     var ids = el('div', 'rv-dd-tags');
     ['Serial ' + d.serial, '/dev/' + d.dev, bay.hba ? 'HBA port ' + bay.hba : '', bay.col ? 'Column ' + bay.col + ', row ' + bay.row : '', d.fs].forEach(function (x) { if (x) ids.appendChild(el('span', 'rv-tag', x)); });
     detail.appendChild(ids);
-    var t = parseFloat(d.temp);
+    var t = rvTemp.toC(d.temp), tl = rvTemp.level(t);
     var grid2 = el('div', 'rv-dd-stats');
-    grid2.appendChild(stat('Temperature', isNaN(t) ? (d.temp || '—') : Math.round(t) + ' °C', !isNaN(t) && t >= cfg.tempHot ? 'rv-bad' : !isNaN(t) && t >= cfg.tempWarn ? 'rv-warmv' : ''));
+    grid2.appendChild(stat('Temperature', isNaN(t) ? (d.temp || '—') : rvTemp.show(t, true), tl === 'hot' ? 'rv-bad' : tl === 'warm' ? 'rv-warmv' : ''));
     grid2.appendChild(stat('Errors', d.errors, d.errors && d.errors !== '0' ? 'rv-bad' : ''));
     grid2.appendChild(stat('Reads', d.reads));
     grid2.appendChild(stat('Writes', d.writes));
@@ -281,9 +307,8 @@
         });
         a.classList.add('rv-' + d.state);
         if (d.parity) a.classList.add('rv-parity');
-        var t = parseFloat(d.temp);
-        if (!isNaN(t) && t >= cfg.tempHot) a.classList.add('rv-hot');
-        else if (!isNaN(t) && t >= cfg.tempWarn) a.classList.add('rv-warm');
+        var t = rvTemp.toC(d.temp), tl = rvTemp.level(t);
+        if (tl) a.classList.add('rv-' + tl);
         if (d.errors && d.errors !== '0') a.classList.add('rv-errors');
         a.title = d.name + '\n' + d.model + ' · ' + d.size + '\nSerial ' + bay.serial + ' (' + d.dev + ')\nColumn ' + c + ', row ' + rowIdx + ' · HBA port ' + bay.hba;
 
@@ -291,7 +316,7 @@
         top.appendChild(el('span', 'rv-led'));
         top.appendChild(el('span', 'rv-bay-disk', d.name));
         top.appendChild(el('span', 'rv-bay-short', d.name.replace(/^Parity\s*(\d*)$/i, function (_, n) { return 'P' + (n || '1'); }).replace(/^Disk\s*/i, 'D')));
-        top.appendChild(el('span', 'rv-bay-temp', isNaN(t) ? '—' : Math.round(t) + '°'));
+        top.appendChild(el('span', 'rv-bay-temp', rvTemp.show(t)));
         a.appendChild(top);
 
         var meta = el('div', 'rv-bay-meta');
@@ -525,7 +550,7 @@
       if (!a) return;
       var k = (/name=([^&]+)/.exec(a.getAttribute('href')) || [])[1];
       var orb = tr.querySelector('i.orb');
-      var temp = parseFloat((/(\d+(?:\.\d+)?)\s*°/.exec(tr.textContent) || [])[1]);
+      var temp = rvTemp.toC((/-?\d+(?:\.\d+)?\s*°\s*[CF]?/i.exec(tr.textContent) || [''])[0]);
       rows[k] = { label: a.textContent.trim(), orb: orb ? orb.className : '', temp: temp };
     });
     bayBox.textContent = '';
@@ -540,12 +565,11 @@
         var state = /green-orb/.test(d.orb) ? 'active' : /grey-orb|gray-orb/.test(d.orb) ? 'standby' : /red-orb/.test(d.orb) ? 'error' : /yellow-orb|blue-orb/.test(d.orb) ? 'warn' : 'standby';
         s.classList.add('rv-' + state);
         if (/^parity/.test(slot)) s.classList.add('rv-parity');
-        if (d.temp >= (cfg.tempHot || 55)) s.classList.add('rv-hot');
-        else if (d.temp >= (cfg.tempWarn || 45)) s.classList.add('rv-warm');
+        var tl = rvTemp.level(d.temp); if (tl) s.classList.add('rv-' + tl);
         s.appendChild(el('i'));
         s.appendChild(el('b', null, d.label.replace(/^Parity\s*(\d*)$/i, function (_, n) { return 'P' + (n || '1'); }).replace(/^Disk\s*/i, 'D')));
-        s.appendChild(el('em', null, isNaN(d.temp) ? '—' : Math.round(d.temp) + '°'));
-        s.title = d.label + (isNaN(d.temp) ? '' : ' · ' + Math.round(d.temp) + ' °C') + ' · column ' + c + ', row ' + rowIdx;
+        s.appendChild(el('em', null, rvTemp.show(d.temp)));
+        s.title = d.label + (isNaN(d.temp) ? '' : ' · ' + rvTemp.show(d.temp, true)) + ' · column ' + c + ', row ' + rowIdx;
         bayBox.appendChild(s);
       }
     }
@@ -573,7 +597,7 @@
     K.cpu.big.textContent = isNaN(load) ? '—' : load + '%';
     var temp = txt(document.getElementById('cpu-temp0'));
     var pw = (/([\d.]+\s*W)/.exec(txt(document.getElementById('cpu-total-power'))) || [])[1];
-    K.cpu.sub.textContent = [temp && temp !== '⋅⋅⋅ °C' ? temp : '', pw].filter(Boolean).join(' · ') || 'Processor';
+    K.cpu.sub.textContent = [temp && !/⋅/.test(temp) ? temp : '', pw].filter(Boolean).join(' · ') || 'Processor';
     push(cpuHist, load);
     spark('cpu', [cpuHist], 100);
     setBar('cpu', NaN);
@@ -854,8 +878,8 @@
       row.href = a ? a.getAttribute('href').replace(/^\/Dashboard/, '') : '#';
       row.appendChild(el('i', 'rv-dot'));
       row.appendChild(el('b', null, a ? a.textContent.trim() : tx(sp[0])));
-      var tC = parseFloat(tx(sp[2]));
-      row.appendChild(el('span', 'rv-dtemp' + (tC >= 55 ? ' rv-hot' : tC >= 45 ? ' rv-warm' : ''), isNaN(tC) ? '—' : Math.round(tC) + '°'));
+      var tC = rvTemp.toC(tx(sp[2])), tl = rvTemp.level(tC);
+      row.appendChild(el('span', 'rv-dtemp' + (tl ? ' rv-' + tl : ''), rvTemp.show(tC)));
       var smart = tx(sp[3]);
       var sm = el('span', 'rv-dsmart' + (/healthy|pass/i.test(smart) ? '' : ' rv-bad')); sm.appendChild(el('i', 'fa ' + (/healthy|pass/i.test(smart) ? 'fa-check' : 'fa-exclamation-triangle'))); sm.appendChild(document.createTextNode(' ' + (smart || '—')));
       row.appendChild(sm);
@@ -1275,8 +1299,9 @@
     var tNow = temp ? parseFloat(temp.raw) : num(N['temperature']), tMM = temp ? (/min\/max\s*([\d/]+)/.exec(temp.raw) || [])[1] : '';
     var snap = null;
     try { snap = (JSON.parse(localStorage.getItem('rvDiskSnap') || '{}') || {})[key] || (JSON.parse(localStorage.getItem('rvPoolSnap') || '{}') || {})[key]; } catch (e) {}
-    if (isNaN(tNow) && snap) tNow = parseFloat(snap.temp);
-    stats.appendChild(stat('Temperature', isNaN(tNow) ? '—' : Math.round(tNow) + ' °C', tMM ? 'min/max ' + tMM.replace('/', ' / ') + ' °C' : '', tNow >= (cfg.tempHot || 55) ? 'rv-bad' : tNow >= (cfg.tempWarn || 45) ? 'rv-warmv' : ''));
+    if (isNaN(tNow) && snap) tNow = rvTemp.toC(snap.temp);
+    var tl = rvTemp.level(tNow);
+    stats.appendChild(stat('Temperature', rvTemp.show(tNow, true), tMM ? 'min/max ' + tMM.split('/').map(function (v) { return Math.round(rvTemp.fromC(+v)); }).join(' / ') + ' °' + rvTemp.unit() : '', tl === 'hot' ? 'rv-bad' : tl === 'warm' ? 'rv-warmv' : ''));
     var pohRaw = A['9'] ? A['9'].raw : N['power on hours'];
     stats.appendChild(stat('Powered on', pohRaw ? ((/\(([^)]+)\)/.exec(pohRaw) || [])[1] || pohRaw).replace(/,\s*\d+h$/, '').replace(/(\d+)y, (\d+)m, (\d+)d/, '$1 y $2 m $3 d') : '—', pohRaw ? num(pohRaw).toLocaleString() + ' hours' : ''));
     if (isNvme) {
@@ -1376,8 +1401,8 @@
     var nm = el(link ? 'a' : 'b', 'rv-pc-mname', link ? tx(link) : tx(c[0]));
     if (link) nm.href = link.getAttribute('href');
     top.appendChild(nm);
-    var t = parseFloat(tx(c[2]));
-    top.appendChild(el('span', 'rv-pc-temp' + (t >= 55 ? ' rv-hot' : t >= 45 ? ' rv-warm' : ''), isNaN(t) ? '—' : Math.round(t) + ' °C'));
+    var t = rvTemp.toC(tx(c[2])), tl = rvTemp.level(t);
+    top.appendChild(el('span', 'rv-pc-temp' + (tl ? ' rv-' + tl : ''), rvTemp.show(t, true)));
     m.appendChild(top);
     m.appendChild(el('div', 'rv-pc-ident', tx(c[1]).replace(/^Disk Log Information/, '')));
     var s = el('div', 'rv-pc-mstats');
@@ -1541,7 +1566,7 @@
   else tryInit(30);
 })();
 
-/* 10. Footer: hide the temperature readouts when there are no sensors ("⋅⋅⋅ °C") */
+/* 10. Footer: hide the temperature readouts when there are no sensors ("⋅⋅⋅ °C" / "⋅⋅⋅ °F") */
 (function () {
   'use strict';
   function tidy() {

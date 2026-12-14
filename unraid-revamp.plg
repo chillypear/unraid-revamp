@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name "unraid-revamp">
 <!ENTITY author "chillypear">
-<!ENTITY version "2026.12.14e">
+<!ENTITY version "2026.12.14f">
 <!ENTITY gitURL "https://raw.githubusercontent.com/chillypear/unraid-revamp/main">
 <!ENTITY pluginURL "&gitURL;/&name;.plg">
 <!ENTITY flash "/boot/config/plugins/&name;">
@@ -26,6 +26,12 @@
 <PLUGIN name="&name;" author="&author;" version="&version;" pluginURL="&pluginURL;" min="7.0.0" icon="paint-brush">
 
 <CHANGES>
+### 2026.12.14f
+- Fahrenheit: temperatures follow Settings > Display Settings > Temperature unit
+  everywhere (bays, Dashboard, pool cards, disk pages). Warm/hot thresholds stay
+  stored in Celsius; the Drive Bays configurator shows and takes them in your unit.
+- Dashboard drives panel and pool cards now use your warm/hot thresholds (were fixed 45/55).
+
 ### 2026.12.14e
 - Main and Dashboard bay maps: pool disks placed in a bay now show up (they read as
   "Not in array" before). Bays with no assigned disk say "Not assigned".
@@ -71,6 +77,10 @@ $revamp_dir = '/boot/config/plugins/unraid-revamp';
 if (is_file("$revamp_dir/revamp.css")) {
   echo "<style id=\"unraid-revamp\">\n".file_get_contents("$revamp_dir/revamp.css")."\n</style>\n";
 }
+/* temperature unit (Settings > Display Settings): revamp.js shows temperatures in it */
+$revamp_unit = $GLOBALS['display']['unit'] ?? '';
+if ($revamp_unit === '') { $revamp_dc = @parse_ini_file('/boot/config/plugins/dynamix/dynamix.cfg', true) ?: []; $revamp_unit = $revamp_dc['display']['unit'] ?? 'C'; }
+echo "<script>window.unraidRevampUnit=".json_encode(strtoupper($revamp_unit) === 'F' ? 'F' : 'C').";</script>\n";
 if (is_file("$revamp_dir/bays.json")) {
   $revamp_bays = json_decode(file_get_contents("$revamp_dir/bays.json"), true);
   if (is_array($revamp_bays)) echo "<script>window.unraidRevampBays=".json_encode($revamp_bays, JSON_HEX_TAG|JSON_HEX_AMP).";</script>\n";

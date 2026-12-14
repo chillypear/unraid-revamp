@@ -10,6 +10,10 @@ $rv_cfg  = @json_decode(@file_get_contents("$rv_dir/bays.json"), true);
 if (!is_array($rv_cfg)) $rv_cfg = [];
 $rv_var  = @parse_ini_file('/var/local/emhttp/var.ini') ?: [];
 $rv_tok  = $rv_var['csrf_token'] ?? '';
+/* the user's temperature unit (Settings > Display Settings), for showing thresholds */
+$rv_unit = $GLOBALS['display']['unit'] ?? '';
+if ($rv_unit === '') { $rv_dc = @parse_ini_file('/boot/config/plugins/dynamix/dynamix.cfg', true) ?: []; $rv_unit = $rv_dc['display']['unit'] ?? 'C'; }
+$rv_unit = strtoupper($rv_unit) === 'F' ? 'F' : 'C';
 
 function rv_label($name) {
   if (preg_match('/^parity(\d*)$/', $name, $m)) return 'Parity' . ($m[1] !== '' ? ' ' . $m[1] : '');
@@ -46,7 +50,7 @@ foreach ($devs as $key => $d) {
     'model' => preg_replace('/_[^_]*$/', '', $id), 'dev' => $d['device'] ?? '', 'size' => rv_size($bytes), 'type' => 'Unassigned',
   ];
 }
-$rv_payload = json_encode(['cfg' => $rv_cfg, 'disks' => $rv_disks, 'token' => $rv_tok], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS);
+$rv_payload = json_encode(['cfg' => $rv_cfg, 'disks' => $rv_disks, 'token' => $rv_tok, 'unit' => $rv_unit], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS);
 ?>
 <div class="rv-cfg" id="rv-cfg">
   <section class="rv-cfg-head">
@@ -64,8 +68,8 @@ $rv_payload = json_encode(['cfg' => $rv_cfg, 'disks' => $rv_disks, 'token' => $r
       <label>Row 1 is
         <select id="rv-row1"><option value="top">at the top</option><option value="bottom">at the bottom</option></select>
       </label>
-      <label>Warm at <span class="rv-unit"><input type="number" id="rv-warn" min="20" max="80"> °C</span></label>
-      <label>Hot at <span class="rv-unit"><input type="number" id="rv-hot" min="20" max="90"> °C</span></label>
+      <label>Warm at <span class="rv-unit"><input type="number" id="rv-warn"> °<?= $rv_unit ?></span></label>
+      <label>Hot at <span class="rv-unit"><input type="number" id="rv-hot"> °<?= $rv_unit ?></span></label>
     </div>
     <p class="rv-cfg-help">Columns are the vertical cages as you face the front of the case; each bay can also record which HBA/controller port it's cabled to.</p>
   </section>
@@ -163,7 +167,19 @@ $rv_payload = json_encode(['cfg' => $rv_cfg, 'disks' => $rv_disks, 'token' => $r
     });
   }
   bind('rv-cols', 'cols', 1, 12); bind('rv-rows', 'rows', 1, 30); bind('rv-row1', 'row1');
-  bind('rv-warn', 'warn', 20, 80); bind('rv-hot', 'hot', 20, 90);
+  /* thresholds are stored in °C (bays.json); shown and typed in the user's unit */
+  var F = D.unit === 'F';
+  function toU(c) { return F ? Math.round(c * 9 / 5 + 32) : c; }
+  function toC(v) { return F ? Math.round((v - 32) * 5 / 9) : v; }
+  function bindTemp(id, key, min, max) {
+    var i = $(id); i.min = toU(min); i.max = toU(max); i.value = toU(st[key]);
+    i.addEventListener('change', function () {
+      var c = Math.max(min, Math.min(max, toC(parseInt(this.value, 10)) || min));
+      st[key] = c; this.value = toU(c);
+      touch(); render();
+    });
+  }
+  bindTemp('rv-warn', 'warn', 20, 80); bindTemp('rv-hot', 'hot', 20, 90);
 
   $('rv-auto').addEventListener('click', function () {
     var list = disks.filter(function (x) { return x.type !== 'Unassigned'; }).sort(function (a, b) { return order(a) - order(b); });
