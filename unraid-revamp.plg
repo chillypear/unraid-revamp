@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name "unraid-revamp">
 <!ENTITY author "chillypear">
-<!ENTITY version "2026.12.14d">
+<!ENTITY version "2026.12.14e">
 <!ENTITY gitURL "https://raw.githubusercontent.com/chillypear/unraid-revamp/main">
 <!ENTITY pluginURL "&gitURL;/&name;.plg">
 <!ENTITY flash "/boot/config/plugins/&name;">
@@ -26,6 +26,14 @@
 <PLUGIN name="&name;" author="&author;" version="&version;" pluginURL="&pluginURL;" min="7.0.0" icon="paint-brush">
 
 <CHANGES>
+### 2026.12.14e
+- Main and Dashboard bay maps: pool disks placed in a bay now show up (they read as
+  "Not in array" before). Bays with no assigned disk say "Not assigned".
+- Main: drives whose serial contains a dash (older WD Reds, WD-WCC...) no longer drop
+  out of the bay view.
+- Flash page: a note instead of empty SMART boxes, plus its used/free space; it is no
+  longer mistaken for an NVMe drive.
+
 ### 2026.12.14d
 - Disk pages: NVMe drives (e.g. cache pools) now show temperature, power-on time,
   media errors and wear, plus the pool's used/free space saved from Main.

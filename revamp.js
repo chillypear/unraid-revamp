@@ -34,16 +34,27 @@
   /* I/O cells hold the rate plus a hidden byte counter; keep the rate */
   function io(td) { if (!td) return ''; var r = td.querySelector('.diskio'); return (r || td).textContent.trim(); }
 
-  /* Read every array device row into { serial: info } */
+  /* Read every array device row, and every pool device row, into { serial: info }.
+     Pool rows have no space columns: those come from the pool's header row (shared by its devices). */
   function readTable() {
     var out = {};
-    document.querySelectorAll('#array_devices > tr:not(.tr_last)').forEach(function (tr) {
+    document.querySelectorAll('#array_devices > tr:not(.tr_last)').forEach(function (tr) { readRow(tr, out, null); });
+    /* the boot row has no device link; its page is Device?name=flash */
+    document.querySelectorAll('#boot_device > tr').forEach(function (tr) { readRow(tr, out, null, 'flash'); });
+    document.querySelectorAll('tbody[id^="pool_device"]').forEach(function (tb) {
+      var h = [].filter.call(tb.rows, function (r) { return r.classList.contains('pool_header'); })[0];
+      [].forEach.call(tb.rows, function (tr) { if (tr !== h) readRow(tr, out, h); });
+    });
+    return out;
+  }
+  function cellText(td) { if (!td) return ''; var r = td.querySelector('.usage-disk > span:last-child'); return ((r || td).innerText || '').trim(); }
+  function readRow(tr, out, poolHead, key) {
       var td = tr.children;
       if (td.length < 3) return;
       var link = td[0].querySelector('a[href*="/Main/Device?name="]');
       var ident = (td[1].innerText || '').trim();
-      var m = /_([A-Za-z0-9]+)\s*-\s*([\d.]+\s*[KMGTP]?B)\s*\((\w+)\)/.exec(ident);
-      if (!link || !m) return;
+      var m = /_([^\s_]+)\s+-\s+([\d.]+\s*[KMGTP]?B)\s*\((\w+)\)/.exec(ident);
+      if ((!link && !key) || !m) return;
       var orb = td[0].querySelector('i.orb');
       var orbCls = orb ? orb.className : '';
       var state = /green-orb/.test(orbCls) ? 'active'
@@ -51,27 +62,26 @@
                 : /yellow-orb|blue-orb/.test(orbCls) ? 'warn'
                 : /red-orb/.test(orbCls) ? 'error' : 'unknown';
       out[m[1]] = {
-        name: link.textContent.trim(),
-        href: link.getAttribute('href'),
+        name: link ? link.textContent.trim() : key.charAt(0).toUpperCase() + key.slice(1),
+        href: link ? link.getAttribute('href') : '/Main/Device?name=' + key,
         size: m[2].replace(/\s+/, ' '),
         dev: m[3],
         model: (ident.split('_')[1] || '').split('-')[0],
         temp: (td[2].innerText || '').trim(),
         errors: td[5] ? (td[5].innerText || '').trim() : '0',
-        used: td[8] ? (td[8].innerText || '').trim() : '',
-        sizeCol: td[7] ? (td[7].innerText || '').trim() : '',
-        free: td[9] ? (td[9].innerText || '').trim() : '',
+        used: poolHead ? cellText(poolHead.cells[5]) : td[8] ? (td[8].innerText || '').trim() : '',
+        sizeCol: poolHead ? cellText(poolHead.cells[4]) : td[7] ? (td[7].innerText || '').trim() : '',
+        free: poolHead ? cellText(poolHead.cells[6]) : td[9] ? (td[9].innerText || '').trim() : '',
         reads: io(td[3]),
         writes: io(td[4]),
-        fs: td[6] ? (td[6].innerText || '').trim() : '',
+        fs: poolHead ? cellText(poolHead.cells[3]) : td[6] ? (td[6].innerText || '').trim() : '',
+        pool: poolHead ? cellText(poolHead.cells[0].querySelector('a:not(.view)') || poolHead.cells[0]) : '',
         browse: (td[0].querySelector('a.view') || {}).href || '',
         orbId: orb ? orb.id : '',
         serial: m[1],
         state: state,
-        parity: /parity/i.test(link.textContent)
+        parity: !!link && /parity/i.test(link.textContent)
       };
-    });
-    return out;
   }
 
   var grid, legendHot;
@@ -255,7 +265,7 @@
         if (!d) {
           a.classList.add('rv-empty');
           a.appendChild(el('span', 'rv-bay-slot', 'C' + c + '·R' + rowIdx));
-          a.appendChild(el('span', 'rv-bay-disk', bay ? 'Not in array' : 'Empty'));
+          a.appendChild(el('span', 'rv-bay-disk', bay ? 'Not assigned' : 'Empty'));
           if (bay) a.title = 'Serial ' + bay.serial;
           cage.appendChild(a);
           continue;
@@ -320,6 +330,12 @@
     render();
     /* Unraid rewrites the table live (nchan); follow it */
     new MutationObserver(schedule).observe(tableEl, { childList: true, subtree: true, characterData: true });
+    /* pool devices can sit in bays too: follow their table, which may arrive after the array's */
+    (function watchPools(n) {
+      var p = document.querySelector('tbody[id^="pool_device"]'), pt = p && p.closest('table');
+      if (pt && pt !== tableEl) { new MutationObserver(schedule).observe(pt, { childList: true, subtree: true, characterData: true }); schedule(); }
+      else if (!pt && n > 0) setTimeout(function () { watchPools(n - 1); }, 500);
+    })(20);
     return true;
   }
   function tryInit(n) { if (!init() && n > 0) setTimeout(function () { tryInit(n - 1); }, 300); }
@@ -504,7 +520,7 @@
     }
     var serialToSlot = slotSerials();
     var rows = {};
-    document.querySelectorAll('#array_list tr').forEach(function (tr) {
+    document.querySelectorAll('#array_list tr, tbody[id^="pool_list"] tr').forEach(function (tr) {
       var a = tr.querySelector('a[href*="name="]');
       if (!a) return;
       var k = (/name=([^&]+)/.exec(a.getAttribute('href')) || [])[1];
@@ -1207,12 +1223,15 @@
     var prevHead = document.querySelector('.rv-diskhead');
     if (prevHead) prevHead.remove();
     var key = (/[?&]name=([^&]+)/.exec(location.search) || [])[1] || '';
-    var A = attrs(), I = ident(), N = nvme(), isNvme = Object.keys(N).length > 0;
+    var A = attrs(), I = ident(), N = nvme();
+    /* only real health-log fields count: smartctl error messages (e.g. USB bridges) also come as "-" rows */
+    var isNvme = 'percentage used' in N || 'media and data integrity errors' in N || 'available spare' in N;
+    var noSmart = !isNvme && !Object.keys(A).length && !I['SMART overall-health'];
     var form = document.querySelector('[role=tabpanel] form');
     var ftxt = form ? form.innerText : '';
     var idLine = (/Identification:\s*\n?\s*(.+)/.exec(ftxt) || [])[1] || '';
     var dev = (/\((\w+)\)\s*$/.exec(idLine) || [])[1];
-    var serial = I['Serial number'] || (/_([A-Za-z0-9]+)\s*\(/.exec(idLine) || [])[1] || '';
+    var serial = I['Serial number'] || (/_([^\s_]+)\s*\(/.exec(idLine) || [])[1] || '';
     var fs = (/File system type:\s*\n?\s*(\S+)/.exec(ftxt) || [])[1];
     var fsStatus = ((/File system status:\s*\n?\s*(.+)/.exec(ftxt) || [])[1] || '').trim();
     var bay = (cfg.bays || []).filter(function (b) { return b.serial === serial; })[0];
@@ -1224,7 +1243,7 @@
     var t = el('div', 'rv-dk-title');
     t.appendChild(el('h2', null, label(key)));
     var cap = (/\[([^\]]+)\]/.exec(I['User capacity'] || I['Total NVM capacity'] || '') || [])[1];
-    var model = I['Device model'] || I['Model number'] || idLine.replace(/\s*\(\w+\)\s*$/, '').replace(new RegExp('_' + serial + '$'), '').replace(/_/g, ' ');
+    var model = I['Device model'] || I['Model number'] || idLine.replace(/\s*\(\w+\)\s*$/, '').replace(new RegExp('_' + serial.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'), '').replace(/_/g, ' ');
     t.appendChild(el('span', 'rv-dk-sub', [model, cap, I['Rotation rate'] || (isNvme ? 'NVMe SSD' : '')].filter(Boolean).join(' · ')));
     top.appendChild(t);
     /* previous / next */
@@ -1275,7 +1294,8 @@
       var crc = A['199'];
       if (crc) stats.appendChild(stat('Cable CRC errors', crc.raw, 'interface errors', num(crc.raw) ? 'rv-warmv' : 'rv-okv'));
     }
-    body.appendChild(stats);
+    if (noSmart && key === 'flash') body.appendChild(el('div', 'rv-dk-space rv-dk-note', 'USB boot device: it reports no SMART data.'));
+    else body.appendChild(stats);
 
     if (snap && snap.used && !/^parity/.test(key)) {
       var sp = el('div', 'rv-dk-space');
