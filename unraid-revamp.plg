@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name "unraid-revamp">
 <!ENTITY author "chillypear">
-<!ENTITY version "2026.12.14c">
+<!ENTITY version "2026.12.14d">
 <!ENTITY gitURL "https://raw.githubusercontent.com/chillypear/unraid-revamp/main">
 <!ENTITY pluginURL "&gitURL;/&name;.plg">
 <!ENTITY flash "/boot/config/plugins/&name;">
@@ -26,6 +26,10 @@
 <PLUGIN name="&name;" author="&author;" version="&version;" pluginURL="&pluginURL;" min="7.0.0" icon="paint-brush">
 
 <CHANGES>
+### 2026.12.14d
+- Disk pages: NVMe drives (e.g. cache pools) now show temperature, power-on time,
+  media errors and wear, plus the pool's used/free space saved from Main.
+
 ### 2026.12.14c
 - Main: the selected drive's detail panel now really follows you as you scroll
   (Unraid's scroll box was stopping it from sticking).

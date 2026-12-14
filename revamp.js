@@ -1176,6 +1176,16 @@
     });
     return out;
   }
+  /* NVMe drives have no numbered attributes: smartctl's health log shows as "-", name, value rows */
+  function nvme() {
+    var out = {};
+    document.querySelectorAll('[role=tabpanel] table.unraid tbody tr').forEach(function (tr) {
+      var c = tr.cells; if (c.length !== 3 || c[0].textContent.trim() !== '-') return;
+      out[c[1].textContent.replace(/\s+/g, ' ').trim().toLowerCase()] = c[2].textContent.trim();
+    });
+    return out;
+  }
+  function num(s) { return parseFloat(String(s || '').replace(/,/g, '')); }
   function ident() {
     var out = {};
     document.querySelectorAll('[role=tabpanel] table.unraid tr').forEach(function (tr) {
@@ -1197,14 +1207,14 @@
     var prevHead = document.querySelector('.rv-diskhead');
     if (prevHead) prevHead.remove();
     var key = (/[?&]name=([^&]+)/.exec(location.search) || [])[1] || '';
-    var A = attrs(), I = ident();
+    var A = attrs(), I = ident(), N = nvme(), isNvme = Object.keys(N).length > 0;
     var form = document.querySelector('[role=tabpanel] form');
     var ftxt = form ? form.innerText : '';
     var idLine = (/Identification:\s*\n?\s*(.+)/.exec(ftxt) || [])[1] || '';
     var dev = (/\((\w+)\)\s*$/.exec(idLine) || [])[1];
     var serial = I['Serial number'] || (/_([A-Za-z0-9]+)\s*\(/.exec(idLine) || [])[1] || '';
     var fs = (/File system type:\s*\n?\s*(\S+)/.exec(ftxt) || [])[1];
-    var fsStatus = (/File system status:\s*\n?\s*(.+)/.exec(ftxt) || [])[1];
+    var fsStatus = ((/File system status:\s*\n?\s*(.+)/.exec(ftxt) || [])[1] || '').trim();
     var bay = (cfg.bays || []).filter(function (b) { return b.serial === serial; })[0];
     var health = I['SMART overall-health'] || '';
 
@@ -1213,8 +1223,9 @@
     var ic = el('div', 'rv-dk-icon'); ic.appendChild(el('i', 'fa fa-hdd-o')); top.appendChild(ic);
     var t = el('div', 'rv-dk-title');
     t.appendChild(el('h2', null, label(key)));
-    var cap = (/\[([^\]]+)\]/.exec(I['User capacity'] || '') || [])[1];
-    t.appendChild(el('span', 'rv-dk-sub', [I['Device model'] || idLine.split('_').slice(0, 2).join(' '), cap, I['Rotation rate']].filter(Boolean).join(' · ')));
+    var cap = (/\[([^\]]+)\]/.exec(I['User capacity'] || I['Total NVM capacity'] || '') || [])[1];
+    var model = I['Device model'] || I['Model number'] || idLine.replace(/\s*\(\w+\)\s*$/, '').replace(new RegExp('_' + serial + '$'), '').replace(/_/g, ' ');
+    t.appendChild(el('span', 'rv-dk-sub', [model, cap, I['Rotation rate'] || (isNvme ? 'NVMe SSD' : '')].filter(Boolean).join(' · ')));
     top.appendChild(t);
     /* previous / next */
     var orig = document.querySelector('.menuNavButtonsTabbed');
@@ -1242,17 +1253,28 @@
     var body = el('div', 'rv-dk-body');
     var stats = el('div', 'rv-dk-stats');
     var temp = A['194'] || A['190'];
-    var tNow = temp ? parseFloat(temp.raw) : NaN, tMM = temp ? (/min\/max\s*([\d/]+)/.exec(temp.raw) || [])[1] : '';
-    var snap = null; try { snap = (JSON.parse(localStorage.getItem('rvDiskSnap') || '{}') || {})[key]; } catch (e) {}
+    var tNow = temp ? parseFloat(temp.raw) : num(N['temperature']), tMM = temp ? (/min\/max\s*([\d/]+)/.exec(temp.raw) || [])[1] : '';
+    var snap = null;
+    try { snap = (JSON.parse(localStorage.getItem('rvDiskSnap') || '{}') || {})[key] || (JSON.parse(localStorage.getItem('rvPoolSnap') || '{}') || {})[key]; } catch (e) {}
     if (isNaN(tNow) && snap) tNow = parseFloat(snap.temp);
     stats.appendChild(stat('Temperature', isNaN(tNow) ? '—' : Math.round(tNow) + ' °C', tMM ? 'min/max ' + tMM.replace('/', ' / ') + ' °C' : '', tNow >= (cfg.tempHot || 55) ? 'rv-bad' : tNow >= (cfg.tempWarn || 45) ? 'rv-warmv' : ''));
-    var poh = A['9'];
-    stats.appendChild(stat('Powered on', poh ? ((/\(([^)]+)\)/.exec(poh.raw) || [])[1] || poh.raw).replace(/,\s*\d+h$/, '').replace(/(\d+)y, (\d+)m, (\d+)d/, '$1 y $2 m $3 d') : '—', poh ? parseInt(poh.raw, 10).toLocaleString() + ' hours' : ''));
-    var bad = ['5', '197', '198'].reduce(function (n, k) { return n + (A[k] ? parseInt(A[k].raw, 10) || 0 : 0); }, 0);
-    var anyAttr = A['5'] || A['197'];
-    stats.appendChild(stat('Bad sectors', anyAttr ? String(bad) : '—', anyAttr ? 'reallocated + pending + uncorrectable' : 'SMART not read', bad ? 'rv-bad' : anyAttr ? 'rv-okv' : ''));
-    var crc = A['199'];
-    if (crc) stats.appendChild(stat('Cable CRC errors', crc.raw, 'interface errors', parseInt(crc.raw, 10) ? 'rv-warmv' : 'rv-okv'));
+    var pohRaw = A['9'] ? A['9'].raw : N['power on hours'];
+    stats.appendChild(stat('Powered on', pohRaw ? ((/\(([^)]+)\)/.exec(pohRaw) || [])[1] || pohRaw).replace(/,\s*\d+h$/, '').replace(/(\d+)y, (\d+)m, (\d+)d/, '$1 y $2 m $3 d') : '—', pohRaw ? num(pohRaw).toLocaleString() + ' hours' : ''));
+    if (isNvme) {
+      /* SSD health: media errors, wear, and the controller's critical-warning flags */
+      var media = N['media and data integrity errors'], mErr = num(media);
+      stats.appendChild(stat('Media errors', media != null ? String(mErr) : '—', 'media and data integrity', mErr ? 'rv-bad' : media != null ? 'rv-okv' : ''));
+      var wear = num(N['percentage used']);
+      if (!isNaN(wear)) stats.appendChild(stat('Wear', wear + '% used', N['ssd endurance remaining'] ? N['ssd endurance remaining'].replace(/\s+%/, '%') + ' endurance left' : 'rated endurance', wear >= 100 ? 'rv-bad' : wear >= 80 ? 'rv-warmv' : 'rv-okv'));
+      var cw = N['critical warning'];
+      if (cw && !/^0x0+$/i.test(cw)) stats.appendChild(stat('Critical warning', cw, 'reported by the drive', 'rv-bad'));
+    } else {
+      var bad = ['5', '197', '198'].reduce(function (n, k) { return n + (A[k] ? num(A[k].raw) || 0 : 0); }, 0);
+      var anyAttr = A['5'] || A['197'];
+      stats.appendChild(stat('Bad sectors', anyAttr ? String(bad) : '—', anyAttr ? 'reallocated + pending + uncorrectable' : 'SMART not read', bad ? 'rv-bad' : anyAttr ? 'rv-okv' : ''));
+      var crc = A['199'];
+      if (crc) stats.appendChild(stat('Cable CRC errors', crc.raw, 'interface errors', num(crc.raw) ? 'rv-warmv' : 'rv-okv'));
+    }
     body.appendChild(stats);
 
     if (snap && snap.used && !/^parity/.test(key)) {
@@ -1263,7 +1285,7 @@
       var row = el('div', 'rv-dk-space-row'); row.appendChild(el('b', null, snap.used + ' used')); row.appendChild(el('span', null, snap.free + ' free of ' + snap.size));
       sp.appendChild(row);
       var bar = el('div', 'rv-mini-bar rv-big' + (pct >= 90 ? ' rv-full' : '')); var f = el('span'); f.style.width = pct.toFixed(1) + '%'; bar.appendChild(f); sp.appendChild(bar);
-      sp.appendChild(el('em', null, Math.round(pct) + '% full · ' + (fsStatus || '') + ' · from Main ' + ago(snap.t)));
+      sp.appendChild(el('em', null, [Math.round(pct) + '% full', snap.pool && snap.devices > 1 ? 'whole ' + snap.pool + ' pool' : '', fsStatus, 'from Main ' + ago(snap.t)].filter(Boolean).join(' · ')));
       body.appendChild(sp);
     } else if (/^parity/.test(key)) {
       body.appendChild(el('div', 'rv-dk-space rv-dk-note', 'Parity drive: holds no files, protects the array.'));
@@ -1369,7 +1391,18 @@
       card.appendChild(cap);
     }
     var ms = el('div', 'rv-pc-members');
-    rows.forEach(function (r) { if (r !== h && r.cells.length >= 6 && r.cells[0].querySelector('a[href*="Device?name="]')) ms.appendChild(member(r)); });
+    var memberRows = rows.filter(function (r) { return r !== h && r.cells.length >= 6 && r.cells[0].querySelector('a[href*="Device?name="]'); });
+    memberRows.forEach(function (r) { ms.appendChild(member(r)); });
+    /* remember the pool's space for its devices' disk pages (rvDiskSnap holds array disks only) */
+    if (h) try {
+      var ps = JSON.parse(localStorage.getItem('rvPoolSnap') || '{}') || {}, hc = h.cells;
+      var pname = tx(hc[0].querySelector('a[href*="name="]:not(.view)') || hc[0].querySelector('a:not(.view)') || hc[0]);
+      memberRows.forEach(function (r) {
+        var k = (/name=([^&]+)/.exec(r.cells[0].querySelector('a[href*="Device?name="]').getAttribute('href')) || [])[1];
+        if (k) ps[k] = { used: used(hc[5]), free: used(hc[6]), size: tx(hc[4]), temp: tx(r.cells[2]), pool: pname, devices: memberRows.length, t: Date.now() };
+      });
+      localStorage.setItem('rvPoolSnap', JSON.stringify(ps));
+    } catch (e) { /* storage off: disk pages show no space bar */ }
     if (ms.children.length) { card.appendChild(el('div', 'rv-pc-label', ms.children.length === 1 ? '1 device' : ms.children.length + ' devices')); card.appendChild(ms); }
     return card;
   }
