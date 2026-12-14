@@ -1116,6 +1116,72 @@ window.rvTemp = (function () {
   else tryInit(50);
 })();
 
+/* 5b. Main > Array Operation: the parity-check (line0..5) and mover (moverrow0..4) progress rows were one card
+      per "label: value" line. Gather each set into one panel (progress bar + compact stat grid) that copies
+      Unraid's live values; the original rows stay in the page, hidden, and keep being updated by Unraid. */
+(function () {
+  'use strict';
+  if (!/^\/Main\/?$/.test(location.pathname)) return;
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function txt(e) { return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; }
+  /* rows: [{ tr, label, value }] ; pctFrom: the value element whose text holds "(88.6 %)" */
+  function panel(key, title, rows, pctFrom) {
+    var first = rows[0].tr, tb = first.parentNode;
+    var tr = tb.querySelector('tr.rv-prog[data-key="' + key + '"]');
+    if (!tr) {
+      tr = el('tr', 'rv-prog'); tr.dataset.key = key;
+      var td = el('td'); td.colSpan = 3; tr.appendChild(td);
+      var head = el('div', 'rv-prog-head'); head.appendChild(el('b', null, title)); head.appendChild(el('span', 'rv-prog-pct')); td.appendChild(head);
+      var bar = el('div', 'rv-mini-bar rv-big rv-prog-bar'); bar.appendChild(el('span')); td.appendChild(bar);
+      td.appendChild(el('div', 'rv-prog-grid'));
+      tb.insertBefore(tr, first);
+    }
+    var grid = tr.querySelector('.rv-prog-grid'); grid.textContent = '';
+    rows.forEach(function (r) {
+      r.tr.classList.add('rv-prog-src');
+      var v = txt(r.value); if (!v) return;
+      var c = el('div', 'rv-prog-kv'); c.appendChild(el('span', null, r.label.replace(/:\s*$/, ''))); c.appendChild(el('b', null, v)); grid.appendChild(c);
+    });
+    var m = /([\d.]+)\s*%/.exec(txt(pctFrom));
+    tr.querySelector('.rv-prog-pct').textContent = m ? m[1] + '%' : '';
+    tr.querySelector('.rv-prog-bar').style.display = m ? '' : 'none';
+    tr.querySelector('.rv-prog-bar > span').style.width = m ? Math.min(100, parseFloat(m[1])) + '%' : '0';
+    tr.hidden = !grid.children.length;
+  }
+  function scan() {
+    var lines = [0, 1, 2, 3, 4, 5].map(function (i) { return document.getElementById('line' + i); }).filter(Boolean);
+    if (lines.length) {
+      var head = lines[0].closest('tbody') && [].filter.call(lines[0].closest('tbody').rows, function (r) { return /in progress|paused/i.test(txt(r.cells[0])); })[0];
+      panel('parity', head ? txt(head.cells[0]).replace(/\.$/, '') : 'Progress',
+        lines.map(function (v) { var tr = v.closest('tr'); return { tr: tr, label: txt(tr.cells[0]), value: v }; }), document.getElementById('line2'));
+    }
+    var movers = [0, 1, 2, 3, 4].map(function (i) { return document.getElementById('moverrow' + i); }).filter(Boolean);
+    if (movers.length) {
+      var live = movers.filter(function (tr) { return !tr.hidden; });
+      var mt = document.querySelector('tr.rv-prog[data-key="mover"]');
+      if (!live.length) { if (mt) mt.hidden = true; movers.forEach(function (tr) { tr.classList.add('rv-prog-src'); }); }
+      else panel('mover', 'Mover running', live.map(function (tr, i) {
+        var t = tr.querySelector('[id^="movertitle"]'), v = tr.querySelector('[id^="moverline"]');
+        return { tr: tr, label: txt(t), value: v };
+      }), document.getElementById('moverline2'));
+    }
+  }
+  function init() {
+    var anyTable = document.querySelector('table.ArrayOperation-Table');
+    if (!anyTable) return false;
+    scan();
+    var t; var mo = new MutationObserver(function (recs) {
+      if (recs.every(function (r) { return r.target.closest && r.target.closest('tr.rv-prog'); })) return;
+      clearTimeout(t); t = setTimeout(scan, 150);
+    });
+    document.querySelectorAll('table.ArrayOperation-Table').forEach(function (tb) { mo.observe(tb, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] }); });
+    return true;
+  }
+  function tryInit(n) { if (!init() && n > 0) setTimeout(function () { tryInit(n - 1); }, 300); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { tryInit(30); });
+  else tryInit(30);
+})();
+
 /* 6. Docker page header: title, live counts and all page actions in one place
       (buttons press Unraid's own; FolderView's view toggles are moved in, not copied) */
 (function () {

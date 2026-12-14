@@ -2012,6 +2012,18 @@ a.rv-pc-mname:hover { color: var(--rv-accent-2) !important; }
 /* Array Operation: each row becomes an action card (status/text left, button right) */
 #displaybox table.ArrayOperation-Table { display: block !important; width: 100% !important; max-width: 1100px; background: transparent !important; border: 0 !important; margin: 0 0 12px !important; }
 #displaybox table.ArrayOperation-Table > tbody { display: flex !important; flex-direction: column; gap: 10px; }
+/* progress panel (revamp.js 5b): one card for the parity-check / mover "label: value" rows */
+#displaybox table.ArrayOperation-Table > tbody > tr.rv-prog-src { display: none !important; }
+#displaybox table.ArrayOperation-Table > tbody > tr.rv-prog[hidden] { display: none !important; }
+#displaybox table.ArrayOperation-Table > tbody > tr.rv-prog { display: block !important; }
+#displaybox table.ArrayOperation-Table > tbody > tr.rv-prog > td:first-child { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 12px; width: 100% !important; text-align: left; font-weight: 400; }
+.rv-prog-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.rv-prog-head b { color: var(--rv-text); font-weight: 650; }
+.rv-prog-pct { font-size: 20px; font-weight: 700; color: var(--rv-accent-2); font-variant-numeric: tabular-nums; }
+.rv-prog-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px 20px; }
+.rv-prog-kv { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.rv-prog-kv > span { font-size: 10.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--rv-muted); }
+.rv-prog-kv > b { font-weight: 600; color: var(--rv-text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 #displaybox table.ArrayOperation-Table > tbody > tr {
   display: grid !important; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr) auto; align-items: center; gap: 6px 20px;
   padding: 16px 20px; border-radius: var(--rv-radius); border: 1px solid var(--rv-border); background: var(--rv-surface) !important; height: auto !important;
