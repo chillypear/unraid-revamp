@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name "unraid-revamp">
 <!ENTITY author "chillypear">
-<!ENTITY version "2026.12.14i">
+<!ENTITY version "2026.12.14j">
 <!ENTITY gitURL "https://raw.githubusercontent.com/chillypear/unraid-revamp/main">
 <!ENTITY pluginURL "&gitURL;/&name;.plg">
 <!ENTITY flash "/boot/config/plugins/&name;">
@@ -26,6 +26,10 @@
 <PLUGIN name="&name;" author="&author;" version="&version;" pluginURL="&pluginURL;" min="7.0.0" icon="paint-brush">
 
 <CHANGES>
+### 2026.12.14j
+- Main > Boot Device: on wide screens the boot card is a full-width strip (identity and
+  space, stats, actions, internal-boot note side by side) instead of a small card.
+
 ### 2026.12.14i
 - Docker header: Running / Stopped / Updates counts read only the status fields, so
   FolderView3's incognito mode ("Folder 1"...) no longer throws them off.

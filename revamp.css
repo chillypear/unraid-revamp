@@ -1994,6 +1994,18 @@ a.rv-pc-mname:hover { color: var(--rv-accent-2) !important; }
 .rv-pc-kv b { font-size: 14px; font-weight: 650; color: var(--rv-text); font-variant-numeric: tabular-nums; }
 .rv-pc-kv.rv-bad b { color: var(--rv-err); }
 .rv-bootcard .rv-pc-mstats { padding: 12px 14px; border-radius: 12px; background: var(--rv-bg); border: 1px solid var(--rv-border); }
+/* wide screens: the one boot card becomes a full-width strip (header + space | stats | actions | note)
+   instead of a 480px card beside an empty row */
+@media (min-width: 1200px) {
+  .rv-boots { grid-template-columns: minmax(0, 1fr); }
+  .rv-bootcard { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto minmax(0, 1fr); column-gap: 28px; row-gap: 12px; align-items: center; }
+  .rv-bootcard > .rv-pc-head { grid-column: 1; grid-row: 1; }
+  .rv-bootcard > .rv-pc-cap { grid-column: 1; grid-row: 2; }
+  .rv-bootcard > .rv-pc-mstats { grid-column: 2; grid-row: 1 / 3; }
+  .rv-bootcard > .rv-pc-actions { grid-column: 3; grid-row: 1 / 3; flex-wrap: nowrap; }
+  .rv-bootcard > .rv-pc-note { grid-column: 4; grid-row: 1 / 3; }
+  .rv-bootcard > :nth-child(n+6) { grid-column: 1 / -1; }
+}
 .rv-pc-member .rv-dot { flex: none; }
 .rv-pc-member.rv-ok .rv-dot { background: var(--rv-ok); box-shadow: 0 0 6px rgba(52,211,153,.6); }
 
