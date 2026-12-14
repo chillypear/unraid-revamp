@@ -1125,17 +1125,20 @@ window.rvTemp = (function () {
   var stats = {};
   function count() {
     var run = 0, total = 0, upd = 0;
+    /* read only the status fields: names can hold digits or words (FolderView3's incognito mode renames
+       folders "Folder 1", which turned "Folder 1" + "1/1 started" into "11/1 started") */
     document.querySelectorAll('#docker_list > tr.folder').forEach(function (tr) {
-      var m = /(\d+)\s*\/\s*(\d+)\s*started/i.exec(tr.textContent); if (m) { run += +m[1]; total += +m[2]; }
-      if (/apply update/i.test(tr.textContent)) upd++;
+      var st = tr.querySelector('.folder-state');
+      var m = /(\d+)\s*\/\s*(\d+)/.exec(st ? st.textContent : ''); if (m) { run += +m[1]; total += +m[2]; }
+      var up = tr.querySelector('.folder-update'); if (up && /apply update/i.test(up.textContent)) upd++;
     });
-    document.querySelectorAll('#docker_list > tr.sortable:not(.folder)').forEach(function (tr) {
-      if (tr.offsetParent === null && !tr.closest('.fv3-dlg')) { /* hidden members of folders */ }
+    document.querySelectorAll('#docker_list > tr.sortable:not(.folder):not(.folder-element)').forEach(function (tr) {
       if (tr.style.display === 'none') return;
-      total++; if (/started/i.test(tr.textContent) && !/stopped/i.test(tr.textContent)) run++;
-      if (/apply update/i.test(tr.textContent)) upd++;
+      var st = tr.querySelector('td.ct-name .state'); if (!st) return;
+      total++; if (/^started/i.test(st.textContent.trim())) run++;
+      var up = tr.querySelector('td.updatecolumn'); if (up && /apply update/i.test(up.textContent)) upd++;
     });
-    return { run: run, stop: total - run, total: total, upd: upd };
+    return { run: run, stop: Math.max(0, total - run), total: total, upd: upd };
   }
   function render() {
     var c = count();
