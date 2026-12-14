@@ -1471,8 +1471,10 @@ table.share_status > tbody > tr > td:nth-child(1) a.view i { display: grid; plac
   .rv-sum-stats .rv-stat:nth-child(2) { min-width: 170px; }
   .rv-sum-actions { display: flex; gap: 8px; flex: none; }
   html.rv-main-bays .rv-bays-body { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 20px; align-items: start; }
+  /* the detail panel follows the page: Unraid's .content (and any wrapper) is a scroll box, which traps sticky */
+  html.rv-main-bays #displaybox:has(.rv-bays-body), html.rv-main-bays #displaybox :has(.rv-bays-body) { overflow: visible !important; }
   html.rv-main-bays .rv-disk-detail {
-    display: flex; flex-direction: column; gap: 16px;
+    display: flex; flex-direction: column; gap: 16px; position: sticky; top: calc(var(--rv-header-h, 60px) + 16px);
     padding: 20px; border-radius: var(--rv-radius); border: 1px solid var(--rv-border-strong);
     background: linear-gradient(170deg, var(--rv-raised), var(--rv-surface) 50%);
   }

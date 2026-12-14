@@ -126,7 +126,8 @@ across Unraid's live updates.
 ### Main (`revamp.js` §1, §8; CSS §12, §15, §30, §37, §39)
 - **Bays view:** a summary bar (from Unraid's totals row, including *Spin all*),
   your chassis as 15 sleds (bay positions from `bays.json`), and a detail panel
-  for the selected disk that scrolls with the page.
+  for the selected disk that stays in view as you scroll (sticky; the scroll-box
+  ancestors are set to `overflow: visible`, or stickiness silently does nothing).
   - **Why:** the physical layout is how you think about the drives; the table is
     secondary.
   - **List view:** shows the bays over Unraid's full table.
