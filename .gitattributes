@@ -1,0 +1,4 @@
+# Files are served by Unraid (Linux): keep LF everywhere
+* text=auto eol=lf
+*.jpg binary
+*.png binary

@@ -1,0 +1,136 @@
+<?xml version="1.0" standalone="yes"?>
+<!DOCTYPE PLUGIN [
+<!ENTITY name "unraid-revamp">
+<!ENTITY author "chillypear">
+<!ENTITY version "2026.12.14b">
+<!ENTITY gitURL "https://raw.githubusercontent.com/chillypear/unraid-revamp/main">
+<!ENTITY pluginURL "&gitURL;/&name;.plg">
+<!ENTITY flash "/boot/config/plugins/&name;">
+<!ENTITY emhttp "/usr/local/emhttp/plugins/&name;">
+]>
+<!--
+  unraid-revamp: loads revamp.css, bays.json and revamp.js from
+  /boot/config/plugins/unraid-revamp/ on every page of the Unraid web UI.
+  Install from (Plugins > Install Plugin):
+    https://raw.githubusercontent.com/chillypear/unraid-revamp/main/unraid-revamp.plg
+  Install and every update download revamp.css, revamp.js, drivebays.php and
+  bays-save.php from GitHub into the flash folder. bays.json is never touched.
+  Unraid offers an update only when "version" above changes: bump it on every push.
+  A folder that is a git checkout (has .git) is left alone: update it with git pull.
+  The files are read from the flash on every page load, so edits take effect
+  on the next browser refresh, no reinstall needed.
+  Turn the theme off without uninstalling: rename revamp.css to revamp.css.off
+  (updates then refresh the .off copy and leave it off).
+  Uninstall: Plugins tab, unraid-revamp, Remove (reverts everything).
+-->
+<PLUGIN name="&name;" author="&author;" version="&version;" pluginURL="&pluginURL;" min="7.0.0" icon="paint-brush">
+
+<CHANGES>
+### 2026.12.14b
+- Installs and updates from GitHub: the Plugins page now checks for and applies updates.
+- Main: the selected drive's detail panel scrolls with the page instead of staying pinned.
+
+### 2026.12.14a
+- Renamed from claude.revamp to unraid-revamp (folder, .plg, page files, save URL).
+  Remove claude.revamp before installing this.
+
+### 2026.12.14
+- Drive Bays configurator: Settings > User Utilities > Drive Bays (any chassis, any server).
+- Save endpoint for the configurator (validated, atomic write of bays.json).
+
+### 2026.12.13a
+- Also loads revamp.js and bays.json (drive bay view on Main).
+
+### 2026.12.13
+- First version: global stylesheet loader.
+</CHANGES>
+
+<FILE Name="&emhttp;/unraid-revamp.page">
+<INLINE>
+<![CDATA[
+Menu="Buttons:999"
+Link="nav-user"
+---
+<?php
+$revamp_dir = '/boot/config/plugins/unraid-revamp';
+if (is_file("$revamp_dir/revamp.css")) {
+  echo "<style id=\"unraid-revamp\">\n".file_get_contents("$revamp_dir/revamp.css")."\n</style>\n";
+}
+if (is_file("$revamp_dir/bays.json")) {
+  $revamp_bays = json_decode(file_get_contents("$revamp_dir/bays.json"), true);
+  if (is_array($revamp_bays)) echo "<script>window.unraidRevampBays=".json_encode($revamp_bays, JSON_HEX_TAG|JSON_HEX_AMP).";</script>\n";
+}
+if (is_file("$revamp_dir/revamp.js")) {
+  echo "<script id=\"unraid-revamp-js\">\n".str_ireplace('</script', '<\/script', file_get_contents("$revamp_dir/revamp.js"))."\n</script>\n";
+}
+?>
+]]>
+</INLINE>
+</FILE>
+
+<!-- Drive Bays configurator: stubs that load the real code from the flash, so edits there need only a refresh -->
+<FILE Name="&emhttp;/DriveBays.page">
+<INLINE>
+<![CDATA[
+Menu="Utilities"
+Title="Drive Bays"
+Icon="icon-disks"
+---
+<?php
+$rv_page = '/boot/config/plugins/unraid-revamp/drivebays.php';
+if (is_file($rv_page)) include $rv_page;
+else echo '<p>drivebays.php is missing from /boot/config/plugins/unraid-revamp/</p>';
+?>
+]]>
+</INLINE>
+</FILE>
+
+<FILE Name="&emhttp;/save-bays.php">
+<INLINE>
+<![CDATA[
+<?php
+$rv_save = '/boot/config/plugins/unraid-revamp/bays-save.php';
+if (is_file($rv_save)) { require $rv_save; }
+else { header('Content-Type: application/json'); http_response_code(500); echo '{"ok":false,"error":"bays-save.php missing"}'; }
+]]>
+</INLINE>
+</FILE>
+
+<!-- Download the theme files from GitHub (no & or < in this script: it is plain XML text) -->
+<FILE Run="/bin/bash">
+<INLINE>
+FLASH="&flash;"
+BASE="&gitURL;"
+mkdir -p "$FLASH"
+if [ -d "$FLASH/.git" ]; then
+  echo "$FLASH is a git checkout: skipping downloads. Update it with: cd $FLASH; git pull"
+else
+  for f in revamp.css revamp.js drivebays.php bays-save.php; do
+    dest="$FLASH/$f"
+    # a file turned off as name.off stays off, but still gets the update
+    if [ -e "$dest.off" ]; then dest="$dest.off"; fi
+    if curl -fsSL --retry 3 --connect-timeout 15 -o "$dest.tmp" "$BASE/$f?v=&version;"; then
+      mv -f "$dest.tmp" "$dest"
+      echo "Downloaded $f"
+    else
+      rm -f "$dest.tmp"
+      if [ -e "$dest" ]; then echo "WARNING: could not download $f, kept the existing copy"
+      else echo "WARNING: could not download $f from $BASE"; fi
+    fi
+  done
+fi
+echo ""
+echo "unraid-revamp installed. Files: &flash;/"
+echo "Drive bay layout: Settings > User Utilities > Drive Bays"
+echo ""
+</INLINE>
+</FILE>
+
+<FILE Run="/bin/bash" Method="remove">
+<INLINE>
+rm -rf &emhttp;
+echo "unraid-revamp removed. Your files stay on the flash in &flash;"
+</INLINE>
+</FILE>
+
+</PLUGIN>

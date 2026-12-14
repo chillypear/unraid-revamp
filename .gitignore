@@ -1,0 +1,11 @@
+# Pre-git snapshots made during the redesign (history lives in git from now on)
+*.bak-v*
+# Temporarily disabled files (see README: "Turn it off temporarily")
+*.off
+# Configurator side files (one-step undo copy and atomic-write temp)
+bays.json.prev
+bays.json.tmp
+# Each server's own chassis layout (written by Settings > Drive Bays)
+bays.json
+# Before/after screenshots: kept on disk, not published (they show drive serials and server details)
+mockups/
