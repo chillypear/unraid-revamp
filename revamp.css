@@ -2057,6 +2057,20 @@ html body #displaybox #stop-button:hover { background: rgba(248,113,113,.12) !im
 }
 #displaybox table.ArrayOperation-Table > tbody > tr:has(> td:first-child:empty) > td:first-child { display: none !important; }
 #displaybox table.ArrayOperation-Table > tbody > tr:has(> td:first-child:empty) > td:nth-child(3) { grid-column: 1 / 3 !important; }
+/* the array state row ("<orb>**Stopped**. Configuration valid." | Start | "**Start** will bring the array online.")
+   reads as one sentence: the state cell flows inline (as flex, the bare ". Configuration valid." text became its
+   own item with a gap before it), only the <strong> is bold, and the hint follows it a space away instead of
+   starting in the fixed label column */
+#displaybox table.ArrayOperation-Table > tbody > tr:has(> td:first-child > a.info .orb) { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 0; }
+#displaybox table.ArrayOperation-Table > tbody > tr:has(> td:first-child > a.info .orb) > td:nth-child(1) { display: block !important; font-weight: 400; color: var(--rv-text-2); }
+#displaybox table.ArrayOperation-Table > tbody > tr:has(> td:first-child > a.info .orb) > td:nth-child(1) strong { font-weight: 650; }
+#displaybox table.ArrayOperation-Table > tbody > tr:has(> td:first-child > a.info .orb) > td:nth-child(1) > a.info { margin-right: 8px; }
+#displaybox table.ArrayOperation-Table > tbody > tr:has(> td:first-child > a.info .orb) > td:nth-child(2) { margin-left: 20px; }
+#displaybox table.ArrayOperation-Table > tbody > tr:has(> td:first-child > a.info .orb) > td:nth-child(3):not(:empty) { margin-left: .3em; }
+@media (max-width: 768px) {
+  #displaybox table.ArrayOperation-Table > tbody > tr:has(> td:first-child > a.info .orb) { grid-template-columns: 1fr auto; row-gap: 6px; }
+  #displaybox table.ArrayOperation-Table > tbody > tr:has(> td:first-child > a.info .orb) > td:nth-child(3):not(:empty) { margin-left: 0; }
+}
 /* wide screens: two columns of cards (status, parity, last check | spin, mover, power) instead of one
    capped column with half the page empty */
 #displaybox .content:has(> form table.ArrayOperation-Table) > p:empty, #displaybox .content:has(> form table.ArrayOperation-Table) > script { display: none !important; }
