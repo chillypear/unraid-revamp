@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name "unraid-revamp">
 <!ENTITY author "chillypear">
-<!ENTITY version "2026.12.15a">
+<!ENTITY version "2026.12.15b">
 <!ENTITY gitURL "https://raw.githubusercontent.com/chillypear/unraid-revamp/main">
 <!ENTITY pluginURL "&gitURL;/&name;.plg">
 <!ENTITY flash "/boot/config/plugins/&name;">
@@ -26,6 +26,10 @@
 <PLUGIN name="&name;" author="&author;" version="&version;" pluginURL="&pluginURL;" min="7.0.0" icon="paint-brush">
 
 <CHANGES>
+### 2026.12.15b
+- Header: the revamped logo shows from the first paint. The stock orange UNRAID wordmark and
+  version no longer flash over the Dashboard tab for a moment when a page loads.
+
 ### 2026.12.15a
 - Plugins > Plugin File Install Errors: each failed .plg gets its own compact card. The ERROR
   badge no longer sits on top of the path, the path wraps at the folder with the file name in
