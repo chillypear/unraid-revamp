@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name "unraid-revamp">
 <!ENTITY author "chillypear">
-<!ENTITY version "2026.12.15b">
+<!ENTITY version "2026.12.15c">
 <!ENTITY gitURL "https://raw.githubusercontent.com/chillypear/unraid-revamp/main">
 <!ENTITY pluginURL "&gitURL;/&name;.plg">
 <!ENTITY flash "/boot/config/plugins/&name;">
@@ -26,6 +26,12 @@
 <PLUGIN name="&name;" author="&author;" version="&version;" pluginURL="&pluginURL;" min="7.0.0" icon="paint-brush">
 
 <CHANGES>
+### 2026.12.15c
+- Dashboard: clicking the Network card steps to the next interface (eth0, eth1, bond0 ...),
+  using Unraid's own interface selector, so the choice is remembered like the stock one. The
+  card's live rates and sparkline follow the chosen interface. With a single interface the card
+  is no longer a link that just reloaded the Dashboard.
+
 ### 2026.12.15b
 - Header: the revamped logo shows from the first paint. The stock orange UNRAID wordmark and
   version no longer flash over the Dashboard tab for a moment when a page loads.

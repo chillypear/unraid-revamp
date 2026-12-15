@@ -524,6 +524,15 @@ window.rvTemp = (function () {
     });
   }
   var HIST = 40, cpuHist = [], rxHist = [], txHist = [];
+  /* the Interface tile's status line for one port (#main0, #main1, ... each follow a "name" label) */
+  function nicStatus(nic) {
+    for (var i = 0; i < 16; i++) {
+      var m = document.getElementById('main' + i); if (!m) break;
+      var lab = m.parentElement && m.parentElement.querySelector('span.w26');
+      if (lab && txt(lab) === nic) return m;
+    }
+    return document.getElementById('main0');
+  }
   function push(a, v) { if (!isNaN(v)) { a.push(v); if (a.length > HIST) a.shift(); } }
 
   /* mini bay map inside the Array card */
@@ -623,9 +632,12 @@ window.rvTemp = (function () {
     var d1 = el('span', 'rv-net-in'); d1.textContent = '↓ ' + (rx || '—');
     var d2 = el('span', 'rv-net-out'); d2.textContent = '↑ ' + (tx || '—');
     K.net.big.appendChild(d1); K.net.big.appendChild(d2);
-    var nicSel = document.querySelector('tbody[title="Interface Information"] select');
+    var nicSel = nicSelect();
     var nic = nicSel ? nicSel.value || 'eth0' : 'eth0';
-    K.net.sub.textContent = nic + ' · ' + (txt(document.getElementById('main0')).split(',')[0] || '');
+    var multi = nicSel && nicSel.options.length > 1;
+    K.net.a.classList.toggle('rv-kpi-cycle', !!multi);
+    K.net.a.title = multi ? 'Showing ' + nic + ' · click for the next interface' : '';
+    K.net.sub.textContent = nic + ' · ' + (txt(nicStatus(nic)).split(',')[0] || '');
     push(rxHist, rate(rx)); push(txHist, rate(tx));
     spark('net', [rxHist, txHist]);
     setBar('net', NaN);
@@ -665,6 +677,32 @@ window.rvTemp = (function () {
     row.appendChild(card('ups', '/Settings/UPSsettings', 'fa-plug', 'UPS'));
     strip.appendChild(row);
     grid.parentNode.insertBefore(strip, grid);
+    netCycle();
+  }
+
+  /* Network card: click steps to the next interface. It drives Unraid's own port_select on the
+     Interface tile (hidden in Panels mode), so the stock portSelect() saves the choice in its
+     cookie and the live rx/tx figures follow it. */
+  function nicSelect() { return document.querySelector('tbody[title="Interface Information"] select[name="port_select"]'); }
+  function netCycle() {
+    var a = K.net.a;
+    a.removeAttribute('href');
+    a.setAttribute('role', 'button');
+    a.tabIndex = 0;
+    function next(e) {
+      e.preventDefault();
+      var sel = nicSelect();
+      if (!sel || sel.options.length < 2) return;
+      sel.selectedIndex = (sel.selectedIndex + 1) % sel.options.length;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      rxHist.length = 0; txHist.length = 0;
+      document.getElementById('inbound') && (document.getElementById('inbound').textContent = '');
+      document.getElementById('outbound') && (document.getElementById('outbound').textContent = '');
+      if (window.lastNetValues) window.lastNetValues = { inbound: '', outbound: '' };
+      update();
+    }
+    a.addEventListener('click', next);
+    a.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') next(e); });
   }
 
   /* ---------- masonry for the tiles ---------- */
