@@ -920,7 +920,9 @@ html body #displaybox .Panels > .Panel > a { width: 100% !important; }
     text-align: left !important;
     white-space: normal !important;
     font-size: 12.5px;
+    background: transparent !important;  /* stock paints tr:hover > td per cell, which tiles the card */
   }
+  table.share_status > tbody > tr:hover, #plugin_table > tbody > tr:hover { border-color: var(--rv-accent-line) !important; }
   .rv-lbl-cell::before,
   table.share_status > tbody > tr > td:nth-child(3)::before,
   table.share_status > tbody > tr > td:nth-child(4)::before,
@@ -1416,7 +1418,10 @@ html.rv-dash body #displaybox table.dashboard > thead { display: none !important
     background: linear-gradient(160deg, var(--rv-raised), var(--rv-surface) 55%) !important;
     transition: border-color .15s ease, transform .15s ease;
   }
-  table.share_status > tbody > tr:hover, #plugin_table > tbody > tr:hover { border-color: var(--rv-accent-line) !important; transform: translateY(-1px); }
+  table.share_status > tbody > tr:hover, #plugin_table > tbody > tr:hover {
+    border-color: var(--rv-accent-line) !important; transform: translateY(-1px);
+    background: linear-gradient(160deg, var(--rv-hover), var(--rv-surface) 55%) !important;  /* one subtle lift for the whole card */
+  }
   table.share_status > tbody > tr > td, #plugin_table > tbody > tr > td { font-size: 13px; }
   table.share_status > tbody > tr > td:nth-child(1) { font-size: 17px !important; }
   table.share_status > tbody > tr > td:nth-child(7) { font-size: 17px; }
