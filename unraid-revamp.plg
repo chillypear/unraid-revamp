@@ -32,6 +32,10 @@
   card's live rates and sparkline follow the chosen interface. With a single interface the card
   is no longer a link that just reloaded the Dashboard.
 
+### 2026.12.15b
+- Header: the revamped logo shows from the first paint. The stock orange UNRAID wordmark and
+  version no longer flash over the Dashboard tab for a moment when a page loads.
+
 ### 2026.12.15a
 - Plugins > Plugin File Install Errors: each failed .plg gets its own compact card. The ERROR
   badge no longer sits on top of the path, the path wraps at the folder with the file name in
