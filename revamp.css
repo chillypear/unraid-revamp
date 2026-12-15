@@ -2619,3 +2619,45 @@ html body #displaybox .rv-cfg-sel { width: 100% !important; max-width: none !imp
   .rv-aop-grp { padding: 0; border-left: 0; width: 100%; }
   .rv-aop-ops { gap: 10px; }
 }
+
+/* ================= 49. Plugins > Plugin File Install Errors: its own card, not the installed-plugin grid =================
+   Stock PluginsError.page reuses id="plugin_table" but has only 3 cells: 1 path | 2 ERROR | 3 Delete.
+   The installed-plugin layout (sections 17 + 29) put the path in the 56px icon column, the badge on top of it,
+   an "Author" label over Delete, and stretched the cards five across. Rows with exactly 3 cells get this instead. */
+#plugin_table > tbody:has(> tr > td:nth-child(3):last-child) { display: flex !important; flex-direction: column; gap: 8px; }
+#plugin_table > tbody > tr:has(> td:nth-child(3):last-child) {
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: start; align-content: start;
+}
+#plugin_table > tbody > tr:has(> td:nth-child(3):last-child) > td:nth-child(1) {
+  grid-column: 1; grid-row: 1;
+  font-family: var(--rv-mono); font-size: 12.5px !important; line-height: 1.45 !important;
+  color: var(--rv-text); overflow-wrap: anywhere;
+}
+#plugin_table > tbody > tr:has(> td:nth-child(3):last-child) > td:nth-child(1) b { font-weight: 600; }
+#plugin_table > tbody > tr:has(> td:nth-child(3):last-child) .rv-perr-dir { white-space: nowrap; font-weight: 400; color: var(--rv-muted); }
+#plugin_table > tbody > tr:has(> td:nth-child(3):last-child) .rv-perr-file { font-weight: 600; color: var(--rv-text); }
+#plugin_table > tbody > tr:has(> td:nth-child(3):last-child) > td:nth-child(2) { grid-column: 2; grid-row: 1; }
+#plugin_table > tbody > tr:has(> td:nth-child(3):last-child) > td:nth-child(2) > span {
+  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 650; letter-spacing: .05em;
+  background: rgba(251, 191, 36, .12); border: 1px solid rgba(251, 191, 36, .35);
+}
+#plugin_table > tbody > tr:has(> td:nth-child(3):last-child) > td:nth-child(3) {
+  grid-column: 1 / -1; grid-row: 2;
+  display: flex !important; align-items: center; gap: 10px;
+  padding-top: 10px !important; border-top: 1px solid var(--rv-border) !important;
+}
+#plugin_table > tbody > tr:has(> td:nth-child(3):last-child) > td:nth-child(3)::before { content: none !important; display: none !important; }
+#plugin_table > tbody > tr:has(> td:nth-child(3):last-child) > td:nth-child(3) > * { margin: 0 !important; }
+#plugin_table > tbody > tr:has(> td:nth-child(3):last-child) > td:nth-child(3) input[type="button"],
+#plugin_table > tbody > tr:has(> td:nth-child(3):last-child) > td:nth-child(3) button { height: 30px !important; padding: 0 12px !important; min-width: 0 !important; }
+@media (min-width: 769px) {
+  /* cards keep a readable width and start at the left instead of stretching across the page */
+  #plugin_table > tbody:has(> tr > td:nth-child(3):last-child) {
+    display: grid !important; justify-content: start;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 520px)) !important;
+  }
+  #plugin_table > tbody > tr:has(> td:nth-child(3):last-child) { padding: 16px 18px !important; gap: 12px 14px !important; }
+  #plugin_table > tbody > tr:has(> td:nth-child(3):last-child) > td:nth-child(1) { font-size: 13px !important; }
+}
