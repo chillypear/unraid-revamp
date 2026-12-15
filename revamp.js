@@ -1864,3 +1864,25 @@ window.rvTemp = (function () {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { go(20); }); else go(20);
 })();
+
+
+/* 12. Plugins > Plugin File Install Errors: split each path into folder + file name so it wraps
+      at the slash (not at the hyphen in "plugins-error") and the file name stands out. Text is unchanged. */
+(function () {
+  'use strict';
+  if (!/^\/Plugins\/?$/.test(location.pathname)) return;
+  function split() {
+    [].forEach.call(document.querySelectorAll('#plugin_table > tbody > tr'), function (tr) {
+      if (tr.cells.length !== 3) return;
+      var b = tr.cells[0].querySelector('b');
+      if (!b || b.querySelector('.rv-perr-file')) return;
+      var path = b.textContent, i = path.lastIndexOf('/');
+      if (i < 0) return;
+      var dir = document.createElement('span'); dir.className = 'rv-perr-dir'; dir.textContent = path.slice(0, i + 1);
+      var file = document.createElement('span'); file.className = 'rv-perr-file'; file.textContent = path.slice(i + 1);
+      b.textContent = '';
+      b.appendChild(dir); b.appendChild(document.createElement('wbr')); b.appendChild(file);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', split); else split();
+})();
