@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name "unraid-revamp">
 <!ENTITY author "chillypear">
-<!ENTITY version "2026.12.16">
+<!ENTITY version "2026.12.16a">
 <!ENTITY gitURL "https://raw.githubusercontent.com/chillypear/unraid-revamp/main">
 <!ENTITY pluginURL "&gitURL;/&name;.plg">
 <!ENTITY flash "/boot/config/plugins/&name;">
@@ -26,6 +26,10 @@
 <PLUGIN name="&name;" author="&author;" version="&version;" pluginURL="&pluginURL;" min="7.0.0" icon="paint-brush">
 
 <CHANGES>
+### 2026.12.16a
+- Array Operation: the parity ring now shows days since the last check for checks 2 to 30 days
+  old too (stock Unraid spells those as words, e.g. "two days ago"), instead of only a checkmark.
+
 ### 2026.12.16
 - Header: while a page loads, the logo now sits where it ends up instead of 74px to the right
   on top of the Dashboard tab.
