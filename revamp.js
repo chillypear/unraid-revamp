@@ -1243,6 +1243,7 @@ window.rvTemp = (function () {
     l.appendChild(c); l.appendChild(document.createTextNode(' ' + label)); return l;
   }
   function kv(box, k, v, cls) { if (!v) return; var d = el('div', cls || ''); d.appendChild(el('span', null, k)); d.appendChild(el('b', null, v)); box.appendChild(d); }
+  var DAYWORDS = ['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty','twenty-one','twenty-two','twenty-three','twenty-four','twenty-five','twenty-six','twenty-seven','twenty-eight','twenty-nine','thirty'];
   function shortDur(s) {                       /* "2 days, 14 hours, 44 minutes, 47 seconds" -> "2 d 14 h" */
     var parts = []; (s || '').replace(/(\d+)\s*(day|hour|minute|second)s?/g, function (_, n, u) { parts.push(n + ' ' + { day: 'd', hour: 'h', minute: 'min', second: 's' }[u]); });
     return parts.slice(0, 2).join(' ') || s;
@@ -1309,7 +1310,9 @@ window.rvTemp = (function () {
       var bad = incomplete || (errs && errs !== '0');
       title.textContent = t0 || (checkBtn ? 'Parity' : 'Array');
       var ago = (/\(([^)]*)\)/.exec(last) || [])[1] || '';
-      var dm = /(\d+)\s*days?\s*ago/i.exec(ago), big = dm ? dm[1] + ' d' : /yesterday/i.test(ago) ? '1 d' : /today/i.test(ago) ? 'today' : '';
+      /* stock day_count() spells 2-30 as words ("two days ago", "twenty-one days ago") and uses digits above 30 */
+      var dm = /([a-z\d-]+)\s*days?\s*ago/i.exec(ago), dn = dm ? (/^\d+$/.test(dm[1]) ? +dm[1] : DAYWORDS.indexOf(dm[1].toLowerCase())) : -1;
+      var big = dn > 1 ? dn + ' d' : dn === 1 || /yesterday/i.test(ago) ? '1 d' : dn === 0 || /today/i.test(ago) ? 'today' : '';
       svg = ring(1, bad ? 'warn' : 'ok', big || (last ? '✓' : '–'), big && big !== 'today' ? 'since check' : (big ? 'checked' : ''));
       var date = lastTd && lastTd.querySelector('b, strong');
       kv(stats, incomplete ? 'Last check (incomplete)' : 'Last check', date ? txt(date).replace(/\s*\([^)]*\)\s*$/, '') : '');
