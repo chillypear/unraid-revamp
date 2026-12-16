@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name "unraid-revamp">
 <!ENTITY author "chillypear">
-<!ENTITY version "2026.12.15c">
+<!ENTITY version "2026.12.16">
 <!ENTITY gitURL "https://raw.githubusercontent.com/chillypear/unraid-revamp/main">
 <!ENTITY pluginURL "&gitURL;/&name;.plg">
 <!ENTITY flash "/boot/config/plugins/&name;">
@@ -26,6 +26,10 @@
 <PLUGIN name="&name;" author="&author;" version="&version;" pluginURL="&pluginURL;" min="7.0.0" icon="paint-brush">
 
 <CHANGES>
+### 2026.12.16
+- Header: while a page loads, the logo now sits where it ends up instead of 74px to the right
+  on top of the Dashboard tab.
+
 ### 2026.12.15c
 - Dashboard: clicking the Network card steps to the next interface (eth0, eth1, bond0 ...),
   using Unraid's own interface selector, so the choice is remembered like the stock one. The
