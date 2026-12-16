@@ -652,7 +652,7 @@ html:root { --rv-header-h: 60px; }
 #header .uh-name { font-weight: 600; }
 /* The server-rendered placeholder Unraid paints before <unraid-header> mounts: style it like the
    mounted logo so the stock orange wordmark and version never flash over the nav on page load. */
-#header .unraid-header-boot { display: flex !important; align-items: center !important; height: var(--rv-header-h) !important; gap: 10px !important; }
+#header .unraid-header-boot { display: flex !important; align-items: center !important; height: var(--rv-header-h) !important; gap: 10px !important; padding: 0 !important; }   /* stock adds 74px on sidebar themes */
 #header .unraid-header-boot-logo,
 #header .unraid-header-boot-logo a { display: flex !important; flex-direction: row !important; align-items: center !important; }
 #header .unraid-header-boot-logo a svg { width: auto !important; height: 18px !important; max-width: none !important; max-height: none !important; filter: brightness(0) invert(1); opacity: 0.92; }
