@@ -184,6 +184,9 @@ across Unraid's live updates.
   keep working.
 - **Folder cards:** FolderView3's are kept and restyled. The FV3 files themselves
   were never edited.
+- **Orphaned images (§13; CSS §50):** one folder card of our own at the end of the
+  list. FolderView3 folders can only hold containers. Unraid's rows stay in place,
+  hidden, and Remove calls Unraid's own `rmImage()`, which asks first.
 
 ### Settings forms (CSS §24, §25, §32, §44)
 - **Cards of rows:** every form becomes a card of rows. Labels are capped at 300 px
