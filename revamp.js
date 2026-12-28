@@ -1924,3 +1924,99 @@ window.rvTemp = (function () {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', split); else split();
 })();
+
+
+/* 13. Docker: unused ("orphan") images share one folder card at the end of the list instead of a loose row each.
+       FolderView3 folders hold containers only, so this card is ours. Unraid's own rows stay in place, hidden;
+       Remove calls Unraid's own rmImage(), which asks before deleting. Like those rows, it shows in Advanced View. */
+(function () {
+  'use strict';
+  if (!/^\/Docker\/?$/.test(location.pathname)) return;
+  var list, open = false, MAX_CHIPS = 4;
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function icon(name) { var i = el('i', 'fa ' + name); i.setAttribute('aria-hidden', 'true'); return i; }
+  function sources() {
+    /* the menu handler marks these rows in every language; the "(orphan image)" label is translated */
+    return [].filter.call(list.children, function (tr) { return tr.querySelector(':scope > td:first-child [onclick^="addDockerImageContext"]'); });
+  }
+  function read(tr) {
+    var hand = tr.querySelector('[onclick^="addDockerImageContext"]');
+    var m = /addDockerImageContext\('([^']*)','([^']*)'\)/.exec(hand.getAttribute('onclick')) || [];
+    var tags = (m[2] || '').split(',').filter(Boolean);
+    return { id: m[1] || hand.id, arg: m[2] || '', tags: tags, name: tags[0] || 'Untagged image', created: tr.cells[tr.cells.length - 1].textContent.trim() };
+  }
+  function setOpen(card, on) {
+    open = on;
+    card.classList.toggle('rv-open', on);
+    card.querySelector('.rv-orph-chev').setAttribute('aria-expanded', String(on));
+  }
+  function build(rows) {
+    var imgs = rows.map(read);
+    var card = el('tr', 'advanced rv-orphans'), td = el('td');
+    td.colSpan = document.querySelectorAll('#docker_containers > thead > tr > th').length || 10;
+    var head = el('div', 'rv-orph-head');
+    var ic = el('span', 'rv-orph-icon'); ic.appendChild(icon('fa-clone')); head.appendChild(ic);
+    var title = el('div', 'rv-orph-title'), name = el('div', 'rv-orph-name', 'Orphaned images');
+    var chev = el('button', 'folder-dropdown rv-orph-chev'); chev.type = 'button'; chev.setAttribute('aria-label', 'Show orphaned images'); chev.appendChild(icon('fa-chevron-down'));
+    name.appendChild(chev); title.appendChild(name);
+    title.appendChild(el('div', 'rv-orph-sub', imgs.length + (imgs.length === 1 ? ' image' : ' images') + ' not used by any container'));
+    head.appendChild(title);
+    head.addEventListener('click', function () { setOpen(card, !open); });
+    td.appendChild(head);
+
+    var chips = el('div', 'rv-orph-chips');
+    imgs.slice(0, MAX_CHIPS).forEach(function (im) { chips.appendChild(el('span', 'rv-orph-chip', im.tags.length ? im.name : im.id)); });
+    if (imgs.length > MAX_CHIPS) chips.appendChild(el('span', 'rv-orph-chip', '+' + (imgs.length - MAX_CHIPS) + ' more'));
+    td.appendChild(chips);
+
+    var items = el('div', 'rv-orph-items');
+    imgs.forEach(function (im) {
+      var it = el('div', 'rv-orph-item'), tx = el('div', 'rv-orph-text');
+      tx.appendChild(el('b', null, im.name));
+      if (im.tags.length > 1) tx.appendChild(el('span', null, im.tags.slice(1).join(', ')));
+      tx.appendChild(el('span', 'rv-orph-id', im.id));
+      tx.appendChild(el('span', null, im.created));
+      it.appendChild(tx);
+      if (typeof window.rmImage === 'function') {
+        var rm = el('button', 'rv-btn', 'Remove'); rm.type = 'button'; rm.setAttribute('aria-label', 'Remove ' + im.name + ' ' + im.id);
+        rm.addEventListener('click', function () { window.rmImage(im.id, im.arg); });
+        it.appendChild(rm);
+      }
+      items.appendChild(it);
+    });
+    td.appendChild(items);
+    card.appendChild(td);
+    /* Unraid shows .advanced elements itself, but only those already there when the list loads */
+    card.style.display = /(?:^|;\s*)docker_listview_mode=advanced(?:;|$)/.test(document.cookie) ? 'table-row' : 'none';
+    setOpen(card, open);
+    return card;
+  }
+  /* the list is a table, or a grid of cards when FolderView3 has a card theme */
+  function layout() {
+    var card = list.querySelector(':scope > .rv-orphans');
+    if (card) card.classList.toggle('rv-orph-card', /grid|flex/.test(getComputedStyle(list).display));
+  }
+  function render() {
+    var rows = sources(), card = list.querySelector(':scope > .rv-orphans');
+    var same = card && card.rvRows.length === rows.length && rows.every(function (r, i) { return r === card.rvRows[i]; });
+    if (card && !same) { card.remove(); card = null; }
+    if (!rows.length) return;
+    if (!card) {
+      card = build(rows); card.rvRows = rows;
+      rows.forEach(function (r) { r.classList.add('rv-orph-src'); });
+    }
+    /* FolderView3 re-appends its rows while sorting: stay last */
+    if (list.lastElementChild !== card) list.appendChild(card);
+    layout();
+  }
+  function init() {
+    list = document.getElementById('docker_list');
+    if (!list) return;
+    render();
+    /* not debounced: runs before the browser paints, so the loose rows never flash */
+    new MutationObserver(render).observe(list, { childList: true });
+    window.addEventListener('resize', layout);
+    window.addEventListener('load', layout);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
