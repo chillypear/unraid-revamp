@@ -2722,3 +2722,7 @@ html body #displaybox .rv-orph-item .rv-btn:hover { color: var(--rv-err) !import
 html.rv-dock-cards #docker_containers > tbody > tr > td:not([colspan]) { max-width: none; }
 html.rv-dock-cards #docker_containers { min-width: 0 !important; }
 html.rv-dock-cards #docker_containers td.folder-update * { max-width: none; }   /* its Version-column cap could cut "force update" short */
+
+/* ================= 52. Context menu above a modal window (revamp.js section 14) =================
+   Undo the browser's popover defaults that Unraid's menu styles leave alone; its own top/left still place it. */
+.dropdown-context[popover] { right: auto; bottom: auto; overflow: visible; }
