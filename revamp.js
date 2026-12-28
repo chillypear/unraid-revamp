@@ -2024,3 +2024,61 @@ window.rvTemp = (function () {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
+
+/* ---------- 14. Unraid menus and alerts opened from a modal window (the Docker folder window) ----------
+   A modal <dialog> sits in the browser's top layer and makes the rest of the page inert, so Unraid's context menu,
+   which lives in <body>, opened blurred behind it and could not be clicked. No z-index reaches that layer. */
+(function () {
+  function modal() { return [].slice.call(document.querySelectorAll('dialog:modal')).pop(); }
+  /* while shown, the menu is a popover inside the window: above it, clickable and not cut off at its edge */
+  function lift(menu, win) {
+    if (menu.parentNode !== document.body) return;
+    win.appendChild(menu);
+    menu.setAttribute('popover', 'manual');
+    menu.showPopover();
+    function lower() {
+      watch.disconnect();
+      win.removeEventListener('close', lower);
+      menu.removeAttribute('popover');
+      menu.style.display = '';
+      var newer = document.getElementById(menu.id);
+      if (newer && newer !== menu) menu.remove(); /* the Docker list reloaded and built a new one */
+      else document.body.appendChild(menu);
+    }
+    /* back to <body> once it is hidden, or when the window redraws its content. After a list reload context.js handles
+       the click twice and hides the menu for a moment with a second fade queued: not hidden yet */
+    var watch = new MutationObserver(function () {
+      if (menu.parentNode !== win || (getComputedStyle(menu).display === 'none' && !window.jQuery.queue(menu).length)) lower();
+    });
+    watch.observe(menu, { attributes: true, attributeFilter: ['style'] });
+    watch.observe(win, { childList: true });
+    win.addEventListener('close', lower);
+  }
+  function init() {
+    var $ = window.jQuery;
+    if (!$ || !HTMLElement.prototype.showPopover) return;
+    /* Unraid's context.js positions the menu, then shows it with fadeIn */
+    var fadeIn = $.fn.fadeIn;
+    $.fn.fadeIn = function () {
+      var win = this.is('.dropdown-context') && modal();
+      if (win) this.each(function () { lift(this, win); });
+      var out = fadeIn.apply(this, arguments);
+      /* keep it on screen: the page behind the window can't be scrolled to reach the rest of it */
+      if (win) this.each(function () {
+        var top = parseFloat(this.style.top) - window.scrollY, max = window.innerHeight - $(this).outerHeight() - 10;
+        this.style.top = Math.max(8, Math.min(top, max)) + window.scrollY + 'px';
+      });
+      return out;
+    };
+    /* Remove, Update and errors ask through swal, which has the same problem: close the window first */
+    var swal = window.swal;
+    if (typeof swal === 'function') {
+      window.swal = window.sweetAlert = Object.assign(function () {
+        var win = modal();
+        if (win) win.close();
+        return swal.apply(this, arguments);
+      }, swal);
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();

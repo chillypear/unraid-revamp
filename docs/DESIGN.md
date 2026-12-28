@@ -189,6 +189,9 @@ across Unraid's live updates.
   hidden, and Remove calls Unraid's own `rmImage()`, which asks first.
 - **FolderView3's column sizing (CSS §51):** it assumes a table and, when the browser is
   zoomed, sets `max-width: 0` on every cell. It is switched off when the list is a grid.
+- **Menus from the folder window (§14; CSS §52):** the window is a modal `<dialog>`, which
+  covers and disables everything outside it whatever the z-index. Unraid's context menu moves
+  into the window while it is shown; confirmations (`swal`) close the window first.
 
 ### Settings forms (CSS §24, §25, §32, §44)
 - **Cards of rows:** every form becomes a card of rows. Labels are capped at 300 px

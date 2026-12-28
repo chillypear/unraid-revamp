@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name "unraid-revamp">
 <!ENTITY author "chillypear">
-<!ENTITY version "2026.12.28">
+<!ENTITY version "2026.12.28a">
 <!ENTITY gitURL "https://raw.githubusercontent.com/chillypear/unraid-revamp/main">
 <!ENTITY pluginURL "&gitURL;/&name;.plg">
 <!ENTITY flash "/boot/config/plugins/&name;">
@@ -26,6 +26,11 @@
 <PLUGIN name="&name;" author="&author;" version="&version;" pluginURL="&pluginURL;" min="7.0.0" icon="paint-brush">
 
 <CHANGES>
+### 2026.12.28a
+- Docker folder window: the Actions menu opens on top of the window instead of blurred behind it,
+  where it could not be clicked. Choosing Remove or Update closes the window so Unraid's
+  confirmation is not hidden behind it either.
+
 ### 2026.12.28
 - Docker cards: with FolderView3 2026.12.24 or newer and the browser zoomed (or Windows display
   scaling on), the update status slid off the card, the CPU bar vanished and a sideways scroll
