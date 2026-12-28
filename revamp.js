@@ -1996,14 +1996,15 @@ window.rvTemp = (function () {
   }
   /* the list is a table, or a grid of cards when FolderView3 has a card theme */
   function layout() {
-    var card = list.querySelector(':scope > .rv-orphans');
-    if (card) card.classList.toggle('rv-orph-card', /grid|flex/.test(getComputedStyle(list).display));
+    var card = list.querySelector(':scope > .rv-orphans'), cards = /grid|flex/.test(getComputedStyle(list).display);
+    document.documentElement.classList.toggle('rv-dock-cards', cards);
+    if (card) card.classList.toggle('rv-orph-card', cards);
   }
   function render() {
     var rows = sources(), card = list.querySelector(':scope > .rv-orphans');
     var same = card && card.rvRows.length === rows.length && rows.every(function (r, i) { return r === card.rvRows[i]; });
     if (card && !same) { card.remove(); card = null; }
-    if (!rows.length) return;
+    if (!rows.length) { layout(); return; }
     if (!card) {
       card = build(rows); card.rvRows = rows;
       rows.forEach(function (r) { r.classList.add('rv-orph-src'); });

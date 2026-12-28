@@ -187,6 +187,8 @@ across Unraid's live updates.
 - **Orphaned images (§13; CSS §50):** one folder card of our own at the end of the
   list. FolderView3 folders can only hold containers. Unraid's rows stay in place,
   hidden, and Remove calls Unraid's own `rmImage()`, which asks first.
+- **FolderView3's column sizing (CSS §51):** it assumes a table and, when the browser is
+  zoomed, sets `max-width: 0` on every cell. It is switched off when the list is a grid.
 
 ### Settings forms (CSS §24, §25, §32, §44)
 - **Cards of rows:** every form becomes a card of rows. Labels are capped at 300 px
