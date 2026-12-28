@@ -2714,3 +2714,11 @@ html body #docker_list .rv-open button.rv-orph-chev { color: var(--rv-accent-2) 
 .rv-orph-id { font-family: var(--rv-mono); }
 html body #displaybox .rv-orph-item .rv-btn { flex: none; height: 30px !important; padding: 0 12px !important; }
 html body #displaybox .rv-orph-item .rv-btn:hover { color: var(--rv-err) !important; border-color: var(--rv-err) !important; }
+
+/* ================= 51. Docker cards: undo FolderView3's table-column sizing (html.rv-dock-cards, revamp.js section 13) =================
+   From 2026.12.24, FolderView3 gives every cell max-width: 0 at browser zoom or display scaling other than whole steps,
+   to hold its table columns. In a grid of cards that shrinks each cell to nothing: update status pushed off the card,
+   no CPU bar, and a sideways scroll bar. Preview cells ([colspan]) keep FolderView3's own rule. */
+html.rv-dock-cards #docker_containers > tbody > tr > td:not([colspan]) { max-width: none; }
+html.rv-dock-cards #docker_containers { min-width: 0 !important; }
+html.rv-dock-cards #docker_containers td.folder-update * { max-width: none; }   /* its Version-column cap could cut "force update" short */
